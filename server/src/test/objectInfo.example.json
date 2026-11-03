@@ -14,7 +14,10 @@
   "UNETLoader": {
     "input": {
       "required": {
-        "unet_name": [["krea2_turbo_fp8_scaled.safetensors"], {}],
+        "unet_name": [
+          ["krea2_turbo_fp8_scaled.safetensors", "wan2.2_ti2v_5B_fp16.safetensors"],
+          {}
+        ],
         "weight_dtype": [["default"], {}]
       }
     }
@@ -22,19 +25,34 @@
   "CLIPLoader": {
     "input": {
       "required": {
-        "clip_name": [["qwen3vl_4b_fp8_scaled.safetensors"], {}],
-        "type": [["krea2"], {}]
+        "clip_name": [
+          ["qwen3vl_4b_fp8_scaled.safetensors", "umt5_xxl_fp8_e4m3fn_scaled.safetensors"],
+          {}
+        ],
+        "type": [["krea2", "wan"], {}]
       }
     }
   },
   "VAELoader": {
     "input": {
       "required": {
-        "vae_name": [["qwen_image_vae.safetensors"], {}]
+        "vae_name": [["qwen_image_vae.safetensors", "wan2.2_vae.safetensors"], {}]
       }
     }
   },
   "PreviewImage": {
+    "input": {}
+  },
+  "ModelSamplingSD3": {
+    "input": {}
+  },
+  "Wan22ImageToVideoLatent": {
+    "input": {}
+  },
+  "CreateVideo": {
+    "input": {}
+  },
+  "SaveVideo": {
     "input": {}
   }
 }

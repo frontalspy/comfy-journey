@@ -422,7 +422,7 @@ describe("the bundled workflows", () => {
   it("loads every bundled workflow with no problems", async () => {
     const { workflows, problems } = await loadWorkflows(REAL);
     expect(problems).toEqual([]);
-    expect(workflows.map((w) => w.manifest.id)).toEqual(["krea2-turbo"]);
+    expect(workflows.map((w) => w.manifest.id)).toEqual(["krea2-turbo", "wan22-video"]);
   });
 
   it("is healthy against the node and model lists it names", async () => {
@@ -434,6 +434,26 @@ describe("the bundled workflows", () => {
       manifest.params,
     );
     expect(health).toEqual({ ok: true, problems: [] });
+  });
+
+  it("wan22-video: is healthy and sets only the prompt, size, frames and seed", async () => {
+    const { manifest, template } = await load(REAL, "wan22-video");
+    expect(manifest.kind).toBe("t2v");
+    expect(
+      checkWorkflowHealth(template, objectInfo, allTargets(manifest.params), manifest.params),
+    ).toEqual({ ok: true, problems: [] });
+    const { workflow, values } = applyParams(
+      template,
+      manifest,
+      { prompt: "a paper boat", width: 640, height: 480, frames: 33 },
+      { random: () => 0.5 },
+    );
+    expect(workflow["6"]?.inputs.text).toBe("a paper boat");
+    expect(workflow["55"]?.inputs).toMatchObject({ width: 640, height: 480, length: 33 });
+    expect(workflow["3"]?.inputs.seed).toBe(values.seed);
+    // Everything else stays as exported.
+    expect(workflow["3"]?.inputs).toMatchObject({ steps: 20, cfg: 5, sampler_name: "uni_pc" });
+    expect(workflow["57"]?.inputs).toMatchObject({ fps: 24 });
   });
 
   it("reports a missing model file by name", async () => {

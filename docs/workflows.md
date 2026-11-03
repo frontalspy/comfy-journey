@@ -69,7 +69,12 @@ or model files.
 
 Workflows whose output is a video work like image workflows: use `kind` `t2v` or `i2v` and end the
 graph in a video save node. Clips appear in the feed and library with a duration badge, play
-silently on hover, and open in a player. Keep clips short: results are stored whole, and a disk store serves them with range requests so
+silently on hover, and open in a player. `workflows/wan22-video` is a complete example: text to video with Wan 2.2 (5B), core nodes only. It needs
+`wan2.2_ti2v_5B_fp16` (diffusion models), `umt5_xxl_fp8_e4m3fn_scaled` (text encoders) and `wan2.2_vae` (VAE) from
+ComfyUI's Wan 2.2 templates. A 17-frame clip at 480 by 480 took about five minutes on a 16 GB card, most of it
+loading the model the first time.
+
+Keep clips short: results are stored whole, and a disk store serves them with range requests so
 players can seek.
 
 What is kept: files that ComfyUI lists under any output key (`images`, `gifs` from the VHS video

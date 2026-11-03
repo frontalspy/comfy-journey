@@ -14,7 +14,7 @@ exported with "Save (API Format)" and a small manifest that lists the few inputs
 `{ workflowId, values }` and the server fills the graph in, runs it on your ComfyUI, stores the
 results and streams progress back.
 
-See `workflows/krea2-turbo` for a complete example that uses only core ComfyUI nodes.
+See `workflows/krea2-turbo` (pictures) and `workflows/wan22-video` (short clips) for complete examples that use only core ComfyUI nodes.
 
 ## Documentation
 
