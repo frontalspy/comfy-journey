@@ -18,6 +18,7 @@ function renderBar(finePointer: boolean) {
       onPromptChange={() => {}}
       onSubmit={onSubmit}
       onOpenSettings={() => {}}
+      onOpenPrompts={() => {}}
       blocker={undefined}
       submitting={false}
       summary=""

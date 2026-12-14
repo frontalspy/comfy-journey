@@ -24,6 +24,7 @@ const PATHS = {
   dice: "M5 5h14v14H5zM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01",
   stop: "M7 7h10v10H7z",
   upscale: "M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7",
+  bookmark: "M7 4h10v16l-5-4-5 4z",
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -2,6 +2,9 @@ import {
   type AppImage,
   type AppSettings,
   type CreateJobRequest,
+  type EnhancePromptRequest,
+  type EnhancePromptResponse,
+  enhancePromptResponseSchema,
   type ImageListQuery,
   type ImagePage,
   imagePageSchema,
@@ -47,6 +50,12 @@ export const comfyApi = {
   logout: async (): Promise<void> => {
     await request("/api/auth/logout", { method: "POST" });
   },
+
+  enhancePrompt: (body: EnhancePromptRequest): Promise<EnhancePromptResponse> =>
+    requestJson("/api/prompt/enhance", enhancePromptResponseSchema, {
+      method: "POST",
+      ...jsonBody(body),
+    }),
 
   settings: (): Promise<AppSettings> => requestJson("/api/settings", settingsSchema),
   saveSettings: (settings: AppSettings): Promise<AppSettings> =>

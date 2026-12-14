@@ -9,6 +9,7 @@ interface ImageInputBarProps {
   onImageChange: (imageId: string | null) => void;
   onSubmit: () => void;
   onOpenSettings: () => void;
+  onOpenPrompts: () => void;
   /** Why creating is not possible right now, shown as the button's tooltip. */
   blocker: string | undefined;
   submitting: boolean;
@@ -23,6 +24,7 @@ export function ImageInputBar({
   onImageChange,
   onSubmit,
   onOpenSettings,
+  onOpenPrompts,
   blocker,
   submitting,
   submitLabel,
@@ -86,6 +88,15 @@ export function ImageInputBar({
             <Icon name="close" />
           </button>
         ) : null}
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Prompts & presets"
+          title="Prompts & presets"
+          onClick={onOpenPrompts}
+        >
+          <Icon name="bookmark" />
+        </button>
         <button type="button" className="icon-btn" aria-label="Settings" onClick={onOpenSettings}>
           <Icon name="sliders" />
         </button>

@@ -5,9 +5,10 @@ import { useSystem } from "../activity/hooks/useSystem";
 import { Feed } from "./components/Feed";
 import { ImageInputBar } from "./components/ImageInputBar";
 import { PromptBar } from "./components/PromptBar";
+import { PromptsSheet } from "./components/PromptsSheet";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { WorkflowSelect } from "./components/WorkflowSelect";
-import { splitParams } from "./formValues";
+import { promptText, splitParams } from "./formValues";
 import { useCreateForm } from "./hooks/useCreateForm";
 
 /** Create: the prompt bar pinned on top, the result feed below. */
@@ -15,12 +16,12 @@ export function CreateScreen() {
   const form = useCreateForm();
   const system = useSystem();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [promptsOpen, setPromptsOpen] = useState(false);
   const { workflow } = form;
+  const promptParam = workflow ? splitParams(workflow).prompt : undefined;
   // A workflow with no prompt (an upscaler) starts from a picture instead.
   const imageParam =
-    workflow && !splitParams(workflow).prompt
-      ? workflow.params.find((param) => param.type === "image")
-      : undefined;
+    workflow && !promptParam ? workflow.params.find((param) => param.type === "image") : undefined;
   const canSwitch = form.workflows.length > 1;
   // The switcher already names the workflow, so the summary does not repeat it.
   const summary = summaryLine(form.values, canSwitch ? undefined : workflow?.name);
@@ -43,6 +44,7 @@ export function CreateScreen() {
               onImageChange={(imageId) => form.setValue(imageParam.id, imageId)}
               onSubmit={() => void form.submit()}
               onOpenSettings={() => setSettingsOpen(true)}
+              onOpenPrompts={() => setPromptsOpen(true)}
               blocker={form.blocker}
               submitting={form.submitting}
               submitLabel={workflow.kind === "upscale" ? "Upscale" : "Create"}
@@ -50,13 +52,12 @@ export function CreateScreen() {
             />
           ) : (
             <PromptBar
-              prompt={String(form.values[splitParams(workflow).prompt?.id ?? ""] ?? "")}
+              prompt={promptText(workflow, form.values)}
               placeholder={"Describe what you want to see…"}
-              onPromptChange={(text) =>
-                form.setValue(splitParams(workflow).prompt?.id ?? "prompt", text)
-              }
+              onPromptChange={(text) => form.setValue(promptParam?.id ?? "prompt", text)}
               onSubmit={() => void form.submit()}
               onOpenSettings={() => setSettingsOpen(true)}
+              onOpenPrompts={() => setPromptsOpen(true)}
               blocker={form.blocker}
               submitting={form.submitting}
               summary={summary}
@@ -81,6 +82,17 @@ export function CreateScreen() {
             values={form.values}
             onChange={form.setValue}
             hiddenParamId={imageParam?.id}
+          />
+          <PromptsSheet
+            open={promptsOpen}
+            onClose={() => setPromptsOpen(false)}
+            workflows={form.workflows}
+            workflow={workflow}
+            values={form.values}
+            prompt={promptParam ? promptText(workflow, form.values) : undefined}
+            onPromptChange={(text) => form.setValue(promptParam?.id ?? "prompt", text)}
+            onApplyPreset={form.applyPreset}
+            enhanceAvailable={system.data?.promptEnhance === true}
           />
           <Feed />
         </>

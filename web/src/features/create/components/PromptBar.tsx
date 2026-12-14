@@ -7,6 +7,7 @@ interface PromptBarProps {
   onPromptChange: (prompt: string) => void;
   onSubmit: () => void;
   onOpenSettings: () => void;
+  onOpenPrompts: () => void;
   /** Why creating is not possible right now, shown as the button's tooltip. */
   blocker: string | undefined;
   submitting: boolean;
@@ -20,6 +21,7 @@ export function PromptBar({
   onPromptChange,
   onSubmit,
   onOpenSettings,
+  onOpenPrompts,
   blocker,
   submitting,
   summary,
@@ -56,6 +58,15 @@ export function PromptBar({
           onChange={(event) => onPromptChange(event.target.value)}
           onKeyDown={handleKeyDown}
         />
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Prompts & presets"
+          title="Prompts & presets"
+          onClick={onOpenPrompts}
+        >
+          <Icon name="bookmark" />
+        </button>
         <button type="button" className="icon-btn" aria-label="Settings" onClick={onOpenSettings}>
           <Icon name="sliders" />
         </button>
