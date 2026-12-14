@@ -364,5 +364,18 @@ export type EnhancePromptRequest = z.infer<typeof enhancePromptRequestSchema>;
 export const enhancePromptResponseSchema = z.object({ prompt: z.string().min(1) });
 export type EnhancePromptResponse = z.infer<typeof enhancePromptResponseSchema>;
 
+/** POST /api/prompt/suggest-modifiers: which of a workflow's LoRAs fit the prompt. */
+export const suggestModifiersRequestSchema = z
+  .object({
+    prompt: z.string().trim().min(1).max(4000),
+    workflowId: workflowIdSchema,
+  })
+  .strict();
+export type SuggestModifiersRequest = z.infer<typeof suggestModifiersRequestSchema>;
+
+/** Choice values (ids) only, already limited to the choices this person may see. */
+export const suggestModifiersResponseSchema = z.object({ ids: z.array(z.string()) });
+export type SuggestModifiersResponse = z.infer<typeof suggestModifiersResponseSchema>;
+
 export const viewerSchema = z.object({ id: z.string() });
 export type Viewer = z.infer<typeof viewerSchema>;

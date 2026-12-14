@@ -49,8 +49,11 @@ never talks to the model.
 | `LLM_MODEL`   | unset   | Required when `LLM_URL` is set: the model name the API expects.                             |
 | `LLM_API_KEY` | unset   | Sent as `Authorization: Bearer <key>`. Server-side only; never sent to a browser or logged. |
 
-Each person may ask for 10 rewrites a minute, and a rewrite that takes longer than 60 seconds is
-abandoned. Saved prompts, prompt history and style presets are kept in the browser, not on the
+The same model powers **Suggest LoRAs** in the settings sheet (see
+[workflows](workflows.md#lora-choices-and-trigger-words)).
+
+Each person may make 10 such requests a minute (rewrites and suggestions together), and one that
+takes longer than 60 seconds is abandoned. Saved prompts, prompt history and style presets are kept in the browser, not on the
 server.
 
 ## Authentication
