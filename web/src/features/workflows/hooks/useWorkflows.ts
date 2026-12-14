@@ -2,11 +2,18 @@ import type { PublicWorkflow } from "@comfy/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { comfyApi } from "../../../api/comfyApi";
 import { useNsfwVisible } from "../../settings/hooks/useSettings";
+import { withoutNsfwChoices } from "../nsfwChoices";
 
 export const WORKFLOWS_KEY = ["workflows"] as const;
 
 export function useWorkflows() {
-  return useQuery({ queryKey: WORKFLOWS_KEY, queryFn: comfyApi.workflows, staleTime: 60_000 });
+  const nsfwVisible = useNsfwVisible();
+  return useQuery({
+    queryKey: WORKFLOWS_KEY,
+    queryFn: comfyApi.workflows,
+    staleTime: 60_000,
+    select: (workflows) => (nsfwVisible ? workflows : withoutNsfwChoices(workflows)),
+  });
 }
 
 /** The workflows this person may pick, in server order, with NSFW ones hidden unless enabled. */
