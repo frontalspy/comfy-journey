@@ -11,6 +11,10 @@ function toPublicParam(param: WorkflowManifest["params"][number]): PublicParam {
       const { target: _target, encoder: _encoder, uploadSubfolder: _folder, ...rest } = param;
       return rest;
     }
+    case "image": {
+      const { target: _target, removeWhenEmpty: _empty, ...rest } = param;
+      return rest;
+    }
     case "boolean": {
       const { target: _target, removeWhenOff: _removed, ...rest } = param;
       return rest;

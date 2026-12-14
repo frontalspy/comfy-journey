@@ -35,7 +35,7 @@ const RANDOM_SEED_RANGE = 2 ** 32;
  * Sets only what the manifest exposes. Unknown ids, out-of-range values and wrong types throw
  * WorkflowParamsError. For an `image` parameter the worker passes the ComfyUI file name it
  * uploaded, not the stored image id; for `images` an array of ResolvedImage. An optional image
- * left out leaves the template untouched.
+ * left out leaves the template untouched, unless the manifest says `removeWhenEmpty`.
  */
 export function applyParams(
   template: ComfyWorkflow,
@@ -71,6 +71,9 @@ export function applyParams(
     if (param.type === "boolean" && value === false) {
       for (const nodeId of param.removeWhenOff ?? []) removals.add(nodeId);
     }
+    if (param.type === "image" && param.removeWhenEmpty && value === undefined && param.target) {
+      removals.add(param.target.nodeId);
+    }
     if (value === undefined || !param.target) continue;
     const node = workflow[param.target.nodeId];
     if (!node) throw new WorkflowParamsError([`${param.id}: target node is missing`]);
@@ -78,5 +81,13 @@ export function applyParams(
       param.type === "images" ? encodeH3MediaState(value as ResolvedImage[], random) : value;
   }
   for (const nodeId of removals) delete workflow[nodeId];
+  // A removed picture loader must not leave a dangling link in the node that read it.
+  for (const node of Object.values(workflow)) {
+    for (const [name, input] of Object.entries(node.inputs)) {
+      if (Array.isArray(input) && typeof input[0] === "string" && removals.has(input[0])) {
+        delete node.inputs[name];
+      }
+    }
+  }
   return { workflow, values: resolved };
 }

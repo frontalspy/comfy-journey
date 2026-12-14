@@ -139,7 +139,12 @@ export const manifestParamSchema = z.discriminatedUnion("type", [
      */
     removeWhenOff: z.array(z.string().min(1)).optional(),
   }),
-  z.object({ ...imageShape, target: paramTargetSchema }),
+  z.object({
+    ...imageShape,
+    target: paramTargetSchema,
+    /** For an optional picture left empty: delete its loader node and every link to it. */
+    removeWhenEmpty: z.boolean().optional(),
+  }),
   z.object({
     ...modifiersShape,
     choices: z.array(z.object({ ...modifierChoiceShape, file: z.string().min(1).max(200) })).min(1),
