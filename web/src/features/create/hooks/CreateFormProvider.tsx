@@ -26,7 +26,12 @@ function validate(raw: unknown): StoredForm | undefined {
   if (!isRecord(raw)) return undefined;
   const values: StoredForm["values"] = {};
   if (isRecord(raw.values)) {
-    for (const [id, entry] of Object.entries(raw.values)) if (isRecord(entry)) values[id] = entry;
+    for (const [id, entry] of Object.entries(raw.values)) {
+      // A new visit starts with an empty prompt; the other settings are remembered.
+      // shortcut: assumes the prompt param is named "prompt" (as splitParams prefers), upgrade if manifests differ.
+      if (isRecord(entry))
+        values[id] = Object.fromEntries(Object.entries(entry).filter(([key]) => key !== "prompt"));
+    }
   }
   return { workflowId: typeof raw.workflowId === "string" ? raw.workflowId : null, values };
 }

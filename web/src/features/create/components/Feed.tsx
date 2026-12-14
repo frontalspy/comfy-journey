@@ -57,7 +57,7 @@ export function Feed() {
     >
       {groups.length === 0 ? (
         <EmptyState title="Nothing here yet">
-          <p>Describe something above and press Enter. Your results will collect here.</p>
+          <p>Describe something above and press Create. Your results will collect here.</p>
         </EmptyState>
       ) : (
         <ul className="feed" aria-label="Results">

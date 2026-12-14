@@ -91,6 +91,38 @@ describe("reuse prompt", () => {
     expect(view.form().values.prompt).toBe("a fox in the snow");
   });
 
+  it("keeps a reused prompt when the submit fails and clears it once the server accepts it", async () => {
+    const createJob = vi.spyOn(comfyApi, "createJob").mockRejectedValueOnce(new Error("Busy"));
+    const view = setup({ workflows: [exampleWorkflow], nsfwVisible: false });
+    act(() => view.actions().reusePrompt(image("example")));
+    act(() => view.form().setValue("width", 640));
+
+    let accepted: boolean | undefined;
+    await act(async () => {
+      accepted = await view.form().submit();
+    });
+    expect(accepted).toBe(false);
+    expect(view.form().values.prompt).toBe("a fox in the snow");
+
+    createJob.mockResolvedValueOnce({
+      id: "job1",
+      workflowId: "example",
+      status: "queued",
+      progress: null,
+      error: null,
+      createdAt: "2026-01-01T00:00:00.000Z",
+      startedAt: null,
+      finishedAt: null,
+      imageIds: [],
+    });
+    await act(async () => {
+      accepted = await view.form().submit();
+    });
+    expect(accepted).toBe(true);
+    expect(view.form().values.prompt).toBe("");
+    expect(view.form().values.width).toBe(640);
+  });
+
   it("explains an unavailable workflow instead of doing nothing", () => {
     const broken: PublicWorkflow = {
       ...other,

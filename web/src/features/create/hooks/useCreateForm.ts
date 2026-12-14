@@ -7,6 +7,7 @@ import {
   mergeValues,
   missingRequirement,
   promptText,
+  splitParams,
   valuesForSubmit,
 } from "../formValues";
 import { useCreateFormState } from "./CreateFormProvider";
@@ -64,11 +65,14 @@ export function useCreateForm(): CreateForm {
         request: { workflowId: workflow.id, values: valuesForSubmit(workflow, values) },
         prompt: promptText(workflow, values),
       });
+      // Accepted: start the next prompt fresh. On failure the typed prompt stays.
+      const promptId = splitParams(workflow).prompt?.id;
+      if (promptId) state.setValue(workflow.id, promptId, "");
       return true;
     } catch {
       return false; // useCreateJob already told the user.
     }
-  }, [workflow, blocker, values, createJob]);
+  }, [workflow, blocker, values, createJob, state]);
 
   return {
     workflows,

@@ -25,6 +25,8 @@ export function PromptBar({
   summary,
 }: PromptBarProps) {
   const hintId = useId();
+  // With a mouse, Enter sends; on touch it types a newline and the Create button sends.
+  const enterSends = window.matchMedia("(pointer: fine)").matches;
 
   function handleSubmit(event: FormEvent): void {
     event.preventDefault();
@@ -32,6 +34,7 @@ export function PromptBar({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
+    if (!enterSends) return;
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
     if (!blocker && !submitting) onSubmit();
@@ -49,7 +52,7 @@ export function PromptBar({
           value={prompt}
           placeholder={placeholder}
           aria-describedby={hintId}
-          enterKeyHint="send"
+          enterKeyHint={enterSends ? "send" : "enter"}
           onChange={(event) => onPromptChange(event.target.value)}
           onKeyDown={handleKeyDown}
         />

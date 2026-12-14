@@ -7,23 +7,19 @@ import { ParamField } from "./params/ParamField";
 interface SettingsDialogProps {
   open: boolean;
   onClose: () => void;
-  workflows: PublicWorkflow[];
   workflow: PublicWorkflow;
   values: FormValues;
-  onSelectWorkflow: (workflowId: string) => void;
   onChange: (paramId: string, value: unknown) => void;
   /** A parameter the Create bar already handles, so it is not repeated here. */
   hiddenParamId?: string;
 }
 
-/** Workflow, size, count and every other setting: a popover on desktop, a bottom sheet on a phone. */
+/** Size, count and every other setting: a popover on desktop, a bottom sheet on a phone. */
 export function SettingsDialog({
   open,
   onClose,
-  workflows,
   workflow,
   values,
-  onSelectWorkflow,
   onChange,
   hiddenParamId,
 }: SettingsDialogProps) {
@@ -45,29 +41,8 @@ export function SettingsDialog({
         </button>
       </div>
       <div className="sheet-body">
-        {workflows.length > 1 ? (
-          <fieldset className="field" aria-labelledby="settings-workflow">
-            <span className="field-label" id="settings-workflow">
-              Workflow
-            </span>
-            <div className="chips">
-              {workflows.map((candidate) => (
-                <button
-                  key={candidate.id}
-                  type="button"
-                  className="chip"
-                  aria-pressed={candidate.id === workflow.id}
-                  disabled={!candidate.available}
-                  title={candidate.unavailableReason ?? candidate.description}
-                  onClick={() => onSelectWorkflow(candidate.id)}
-                >
-                  {candidate.name}
-                </button>
-              ))}
-            </div>
-            {workflow.description ? <p className="field-hint">{workflow.description}</p> : null}
-          </fieldset>
-        ) : null}
+        {/* The workflow itself is picked under the Create bar. */}
+        {workflow.description ? <p className="field-hint">{workflow.description}</p> : null}
 
         {split.width && split.height ? (
           <fieldset className="field" aria-labelledby="settings-aspect">

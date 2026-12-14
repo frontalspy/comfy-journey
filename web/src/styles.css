@@ -257,7 +257,8 @@ a {
   .rail-link {
     flex: 1;
     min-height: var(--bar-h);
-    font-size: 10.5px;
+    padding-inline: 2px;
+    font-size: 12px;
   }
 
   .main {
@@ -446,7 +447,7 @@ button.chip[aria-checked="true"] {
 .prompt-bar textarea {
   flex: 1;
   min-width: 0;
-  max-height: 168px;
+  max-height: 40dvh;
   padding: 11px 0;
   border: 0;
   outline: 0;
@@ -460,11 +461,50 @@ button.chip[aria-checked="true"] {
   border-radius: 22px;
 }
 
+/* Phones: the text (or picture) takes the full width, the buttons sit on a row below it. */
+@media (max-width: 760px) {
+  /* Not pinned: with the keyboard open a sticky bar would cover most of the screen. */
+  .prompt-bar-wrap {
+    position: static;
+  }
+
+  .prompt-bar {
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 6px 10px 10px 16px;
+    border-radius: 22px;
+  }
+
+  .prompt-bar > textarea,
+  .prompt-bar > .image-pick {
+    flex: 1 1 100%;
+  }
+
+  .prompt-bar .btn-primary {
+    margin-left: auto;
+  }
+}
+
 .prompt-hint {
   max-width: 980px;
   margin: 6px auto 0;
   padding: 0 18px;
   font-size: 12.5px;
+}
+
+.workflow-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 980px;
+  margin: 0 auto 12px;
+  padding: 0 18px;
+}
+
+.workflow-pick .select {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .banner {
