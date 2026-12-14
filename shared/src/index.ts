@@ -178,7 +178,7 @@ export const manifestParamSchema = z.discriminatedUnion("type", [
     target: paramTargetSchema,
     /**
      * How the uploaded file names become the input's value. "h3-media-state" is the JSON list the
-     * MiniMax H3 media loader reads: [{kind:"picture", file:"<subfolder>/<name> [input]", ...}].
+     * H3 media loader reads: [{kind:"picture", file:"<subfolder>/<name> [input]", ...}].
      */
     encoder: z.enum(["h3-media-state"]),
     /** ComfyUI input subfolder the images are uploaded to (server-chosen, e.g. "comfy"). */

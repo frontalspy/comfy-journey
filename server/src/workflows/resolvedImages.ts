@@ -28,7 +28,7 @@ function freshUid(random: () => number): string {
   return uid;
 }
 
-/** The JSON string the MiniMax H3 media loader keeps in its `media_state` input. */
+/** The JSON string the H3 media loader keeps in its `media_state` input. */
 export function encodeH3MediaState(images: readonly ResolvedImage[], random: () => number): string {
   return JSON.stringify(
     images.map((image) => ({

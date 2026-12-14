@@ -183,7 +183,7 @@ describe("images", () => {
     height: 480,
   });
 
-  it("encodes the h3 media state with the format MiniMax reads", async () => {
+  it("encodes the h3 media state with the format the media loader reads", async () => {
     const { manifest, template } = await fixture();
     const { workflow } = applyParams(
       template,

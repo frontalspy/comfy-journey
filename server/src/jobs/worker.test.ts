@@ -125,7 +125,7 @@ describe("failures", () => {
           prompt_id: promptId,
           node_id: "3",
           exception_message:
-            "CUDA OOM at C:\\models\\secret\\anima.safetensors /srv/comfy/nodes.py",
+            "CUDA OOM at C:\\models\\secret\\model.safetensors /srv/comfy/nodes.py",
         },
       },
     ];
