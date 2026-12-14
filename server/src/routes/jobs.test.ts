@@ -54,7 +54,12 @@ describe("viewer, system and workflows", () => {
     const h = await setup({ start: false });
     await submitJob(asUser(h, ALICE), { ...TXT2IMG, values: { prompt: "secret plan" } });
     const res = await asUser(h, BOB).get("/api/system");
-    expect(res.body).toEqual({ comfyui: "up", queueLength: 1, gpuQueue: [] });
+    expect(res.body).toEqual({
+      comfyui: "up",
+      queueLength: 1,
+      gpuQueue: [],
+      promptEnhance: false,
+    });
   });
 });
 

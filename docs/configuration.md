@@ -35,6 +35,24 @@ move existing media with any sync tool, e.g. `aws s3 sync data/media s3://BUCKET
 same for `data/thumbs`. The daily sweep of orphaned files only looks at local disk; with a bucket,
 files left behind by a crash stay until removed by hand.
 
+## Prompt help
+
+The Create screen can offer an **Enhance** action that asks a language model to rewrite a short
+prompt into a richer one, shown as a suggestion to accept or discard. It is off unless `LLM_URL`
+is set, and works with any OpenAI-compatible chat API (Unsloth Studio, llama.cpp server,
+LM Studio, Ollama, a hosted service). The server calls `${LLM_URL}/chat/completions`; the browser
+never talks to the model.
+
+| Variable      | Default | Meaning                                                                                     |
+| ------------- | ------- | ------------------------------------------------------------------------------------------- |
+| `LLM_URL`     | unset   | Base URL of the API, including its version path, e.g. `http://127.0.0.1:8888/v1`.           |
+| `LLM_MODEL`   | unset   | Required when `LLM_URL` is set: the model name the API expects.                             |
+| `LLM_API_KEY` | unset   | Sent as `Authorization: Bearer <key>`. Server-side only; never sent to a browser or logged. |
+
+Each person may ask for 10 rewrites a minute, and a rewrite that takes longer than 60 seconds is
+abandoned. Saved prompts, prompt history and style presets are kept in the browser, not on the
+server.
+
 ## Authentication
 
 Choose one with `AUTH_MODE`. Every mode fails closed: a request with no identity gets `401`.

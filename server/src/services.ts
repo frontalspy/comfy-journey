@@ -48,6 +48,7 @@ export interface AppServices {
   jobs: JobService;
   limiter: OwnerRateLimiter;
   uploadLimiter: OwnerRateLimiter;
+  enhanceLimiter: OwnerRateLimiter;
   backup: BackupService;
   heartbeatMs: number;
   systemCacheMs: number;
@@ -118,6 +119,11 @@ export async function createAppServices(
     jobs: new JobService({ ctx, worker, limiter }),
     limiter,
     uploadLimiter,
+    enhanceLimiter: new OwnerRateLimiter(
+      LIMITS.promptEnhanceRateLimit.hits,
+      LIMITS.promptEnhanceRateLimit.windowMs,
+      () => now().getTime(),
+    ),
     backup: createAppBackup(config, handle),
     heartbeatMs: options.heartbeatMs ?? 15_000,
     systemCacheMs: options.systemCacheMs ?? 3_000,

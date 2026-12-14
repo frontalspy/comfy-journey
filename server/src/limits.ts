@@ -12,4 +12,6 @@ export const LIMITS = {
   maxWaitingJobsPerOwner: 4,
   /** POST /api/jobs (and the derived routes) per owner per window. */
   jobCreateRateLimit: { hits: 12, windowMs: 60_000 },
+  /** POST /api/prompt/enhance per owner per window: each call runs a local language model. */
+  promptEnhanceRateLimit: { hits: 10, windowMs: 60_000 },
 } as const;

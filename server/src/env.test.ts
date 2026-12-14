@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { configFromEnv } from "./config.js";
 import { parseEnv } from "./env.js";
 
 const dataDir = process.env.DATA_DIR ?? "";
@@ -37,6 +38,22 @@ describe("env validation", () => {
     });
     expect(env.AUTH_HEADER).toBe("remote-user");
     expect(env.TRUSTED_PROXIES).toEqual(["10.0.0.2", "10.0.0.3"]);
+  });
+
+  it("leaves prompt help off by default and needs a model when LLM_URL is set", () => {
+    expect(configFromEnv(parseEnv({ DATA_DIR: dataDir })).llm).toBeUndefined();
+    expect(() => parseEnv({ DATA_DIR: dataDir, LLM_URL: "http://127.0.0.1:8888/v1" })).toThrow(
+      /LLM_MODEL/,
+    );
+    const llm = configFromEnv(
+      parseEnv({
+        DATA_DIR: dataDir,
+        LLM_URL: "http://127.0.0.1:8888/v1/",
+        LLM_MODEL: "m",
+        LLM_API_KEY: "  ",
+      }),
+    ).llm;
+    expect(llm).toEqual({ url: "http://127.0.0.1:8888/v1", model: "m", timeoutMs: 60_000 });
   });
 
   it("refuses the repo's real data directory during a test run", () => {

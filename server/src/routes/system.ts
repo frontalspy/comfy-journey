@@ -29,6 +29,7 @@ export function systemRoutes(services: AppServices): Router {
       comfyui: up ? "up" : "offline",
       queueLength,
       gpuQueue: gpuQueue.map(({ app, position }) => ({ app, position })),
+      promptEnhance: services.config.llm !== undefined,
     };
     res.json(body);
   });

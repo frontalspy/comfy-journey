@@ -5,6 +5,7 @@ import { imageFileRoutes } from "./imageFiles.js";
 import { imageRoutes } from "./images.js";
 import { jobEventRoutes } from "./jobEvents.js";
 import { jobRoutes } from "./jobs.js";
+import { promptRoutes } from "./prompt.js";
 import { settingsRoutes } from "./settings.js";
 import { systemRoutes } from "./system.js";
 import { uploadRoutes } from "./uploads.js";
@@ -24,5 +25,6 @@ export function apiRoutes(services: AppServices): Router {
   router.use(imageFileRoutes(services));
   router.use(derivedJobRoutes(services));
   router.use(settingsRoutes(services));
+  router.use(promptRoutes(services));
   return router;
 }

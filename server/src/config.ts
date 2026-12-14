@@ -16,7 +16,20 @@ export interface AppConfig {
   backupDir?: string;
   backupRetention?: string;
   backupIntervalDays?: string;
+  /** The language model behind POST /api/prompt/enhance; absent means the feature is off. */
+  llm?: LlmConfig;
 }
+
+export interface LlmConfig {
+  /** OpenAI-compatible base URL, without a trailing slash (e.g. http://127.0.0.1:8888/v1). */
+  url: string;
+  /** Sent as a bearer token; never leaves the server. */
+  apiKey?: string;
+  model: string;
+  timeoutMs: number;
+}
+
+const LLM_TIMEOUT_MS = 60_000;
 
 export function configFromEnv(env: AppEnv): AppConfig {
   return {
@@ -40,5 +53,14 @@ export function configFromEnv(env: AppEnv): AppConfig {
     backupDir: env.BACKUP_DIR,
     backupRetention: env.BACKUP_RETENTION,
     backupIntervalDays: env.BACKUP_INTERVAL_DAYS,
+    llm:
+      env.LLM_URL && env.LLM_MODEL
+        ? {
+            url: env.LLM_URL.replace(/\/+$/, ""),
+            apiKey: env.LLM_API_KEY?.trim() || undefined,
+            model: env.LLM_MODEL,
+            timeoutMs: LLM_TIMEOUT_MS,
+          }
+        : undefined,
   };
 }

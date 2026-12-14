@@ -67,6 +67,11 @@ const envSchema = baseEnvSchema.extend({
   S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   S3_PREFIX: z.string().default("comfy"),
   WEB_DIST_PATH: z.string().optional(),
+  // Optional prompt help: an OpenAI-compatible chat API. Unset leaves it off.
+  LLM_URL: z.string().url().optional(),
+  // Server-side only: never sent to the browser or logged.
+  LLM_API_KEY: z.string().optional(),
+  LLM_MODEL: z.string().min(1).optional(),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
@@ -80,6 +85,7 @@ export function parseEnv(source: NodeJS.ProcessEnv): AppEnv {
     );
     if (missing.length) throw new Error(`MEDIA_STORE=s3 needs ${missing.join(", ")}`);
   }
+  if (parsed.LLM_URL && !parsed.LLM_MODEL) throw new Error("LLM_URL needs LLM_MODEL");
   // A test run must never touch a real data directory (see isolateTestEnvironment).
   assertNotRealDataInTests("DATA_DIR", parsed.DATA_DIR);
   return parsed;

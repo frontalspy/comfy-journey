@@ -6,7 +6,7 @@ import path from "node:path";
 import type { Express, NextFunction, Request, Response } from "express";
 import sharp from "sharp";
 import { createComfyClient } from "../comfy/client.js";
-import type { AppConfig } from "../config.js";
+import type { AppConfig, LlmConfig } from "../config.js";
 import { createHttpApp } from "../core/kit/index.js";
 import { MemoryGpuGate } from "../jobs/memoryGpuGate.js";
 import { apiRoutes } from "../routes/index.js";
@@ -45,6 +45,8 @@ export interface HarnessOptions {
   cleanupTimeoutMs?: number;
   /** Store media in this backend instead of the temp directory (a fake bucket). */
   media?: MediaBackend;
+  /** Turns on prompt enhancement against this (fake) language model. */
+  llm?: LlmConfig;
 }
 
 export interface Harness {
@@ -137,6 +139,7 @@ export async function createHarness(options: HarnessOptions = {}): Promise<Harne
     comfyUrl: comfy.url,
     workflowsDir,
     allowNsfwWorkflows: options.allowNsfw ?? true,
+    llm: options.llm,
   };
   const gate = new MemoryGpuGate("comfy");
   const client = createComfyClient({

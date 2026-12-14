@@ -342,8 +342,25 @@ export const systemStatusSchema = z.object({
   gpuQueue: z.array(
     z.object({ app: z.string().min(1).max(40), position: z.number().int().min(0) }),
   ),
+  /** Whether POST /api/prompt/enhance is configured (a language model is set up). */
+  promptEnhance: z.boolean(),
 });
 export type SystemStatus = z.infer<typeof systemStatusSchema>;
+
+// ---------------------------------------------------------------------------
+// Prompt help
+// ---------------------------------------------------------------------------
+
+export const enhancePromptRequestSchema = z
+  .object({
+    prompt: z.string().trim().min(1).max(4000),
+    workflowKind: workflowKindSchema.optional(),
+  })
+  .strict();
+export type EnhancePromptRequest = z.infer<typeof enhancePromptRequestSchema>;
+
+export const enhancePromptResponseSchema = z.object({ prompt: z.string().min(1) });
+export type EnhancePromptResponse = z.infer<typeof enhancePromptResponseSchema>;
 
 export const viewerSchema = z.object({ id: z.string() });
 export type Viewer = z.infer<typeof viewerSchema>;
