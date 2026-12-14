@@ -142,3 +142,48 @@ describe("creating jobs", () => {
     expect((await alice.get("/api/jobs?status=nonsense")).status).toBe(400);
   });
 });
+
+describe("deleting a run", () => {
+  it("removes the run and every picture it made, and nobody else's", async () => {
+    const h = await setup();
+    const alice = asUser(h, ALICE);
+    const bob = asUser(h, BOB);
+    const mine = await runToDone(alice);
+    const other = await runToDone(alice);
+    expect(mine.imageIds.length).toBeGreaterThan(0);
+    const keys = await h.services.handle.client.execute({
+      sql: "select file_key, thumb_key from images where job_id = ?",
+      args: [mine.id],
+    });
+    const { store } = h.services.ctx;
+    expect(await store.read("media", String(keys.rows[0]?.file_key))).toBeDefined();
+
+    expect((await bob.delete(`/api/jobs/${mine.id}`)).status).toBe(404);
+    expect((await alice.delete(`/api/jobs/${mine.id}`)).status).toBe(204);
+
+    expect((await alice.get(`/api/jobs/${mine.id}`)).status).toBe(404);
+    // The files are gone from the media store too (a disk folder here, a bucket in production).
+    for (const row of keys.rows) {
+      expect(await store.read("media", String(row.file_key))).toBeUndefined();
+      if (row.thumb_key) expect(await store.read("thumbs", String(row.thumb_key))).toBeUndefined();
+    }
+    for (const id of mine.imageIds) {
+      expect((await alice.get(`/api/images/${id}`)).status).toBe(404);
+      expect((await alice.get(`/api/images/${id}/file`)).status).toBe(404);
+    }
+    expect((await alice.get(`/api/jobs/${other.id}`)).status).toBe(200);
+    for (const id of other.imageIds)
+      expect((await alice.get(`/api/images/${id}`)).status).toBe(200);
+    expect((await alice.delete(`/api/jobs/${mine.id}`)).status).toBe(404);
+  });
+
+  it("refuses a run that is still waiting, until it is cancelled", async () => {
+    const h = await setup({ start: false });
+    const alice = asUser(h, ALICE);
+    const queued = await submitJob(alice);
+    expect((await alice.delete(`/api/jobs/${queued.id}`)).status).toBe(409);
+    await alice.post(`/api/jobs/${queued.id}/cancel`);
+    expect((await alice.delete(`/api/jobs/${queued.id}`)).status).toBe(204);
+    expect((await alice.get(`/api/jobs/${queued.id}`)).status).toBe(404);
+  });
+});

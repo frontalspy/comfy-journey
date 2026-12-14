@@ -28,6 +28,11 @@ export function jobRoutes(services: AppServices): Router {
     res.json(await jobs.getJob(ownerOf(req), paramOf(req, "id")));
   });
 
+  router.delete("/jobs/:id", async (req, res) => {
+    await jobs.deleteJob(ownerOf(req), paramOf(req, "id"));
+    res.status(204).end();
+  });
+
   router.post("/jobs/:id/cancel", async (req, res) => {
     res.json(await jobs.cancelJob(ownerOf(req), paramOf(req, "id")));
   });

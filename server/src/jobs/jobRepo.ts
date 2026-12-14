@@ -108,6 +108,21 @@ export async function cancelQueuedJob(
   return updated.length > 0;
 }
 
+/** Removes a finished job's row; false when it is not the owner's or is still queued or running. */
+export async function deleteOwnedFinishedJob(
+  db: AppDatabase,
+  ownerId: string,
+  id: string,
+): Promise<boolean> {
+  const deleted = await db
+    .delete(jobs)
+    .where(
+      and(eq(jobs.id, id), eq(jobs.ownerId, ownerId), inArray(jobs.status, TERMINAL_JOB_STATUSES)),
+    )
+    .returning({ id: jobs.id });
+  return deleted.length > 0;
+}
+
 export async function jobsInStatus(db: AppDatabase, statuses: JobStatus[]): Promise<JobRow[]> {
   return db
     .select()

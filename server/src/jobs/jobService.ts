@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import type { CreateJobRequest, Job, JobStatus, WorkflowKind } from "@comfy/shared";
 import { BadRequestError, ConflictError, HttpError, NotFoundError } from "../core/kit/index.js";
 import type { AppDatabase } from "../db/client.js";
-import { getOwnedImage } from "../images/imageRepo.js";
+import { getOwnedImage, imageIdsForJob } from "../images/imageRepo.js";
+import { deleteOwnedImage } from "../images/imageService.js";
 import { LIMITS } from "../limits.js";
 import type { WorkflowRegistry } from "../workflows/registry.js";
 import { buildValuesSchema } from "../workflows/valuesSchema.js";
@@ -10,6 +11,7 @@ import type { JobContext } from "./jobContext.js";
 import {
   cancelQueuedJob,
   countWaitingJobs,
+  deleteOwnedFinishedJob,
   getJobById,
   getOwnedJob,
   insertJob,
@@ -143,6 +145,20 @@ export class JobService {
   async listJobs(ownerId: string, status?: JobStatus, limit = 100): Promise<Job[]> {
     const rows = await listOwnedJobs(this.db, ownerId, { status, limit });
     return Promise.all(rows.map((row) => toJobDto(this.db, row)));
+  }
+
+  /**
+   * Deletes a finished run: every picture it made (rows first, then files), then the job itself.
+   * A queued or running job must be cancelled first.
+   */
+  async deleteJob(ownerId: string, id: string): Promise<void> {
+    const row = await getOwnedJob(this.db, ownerId, id);
+    if (!row) throw new NotFoundError("Job not found");
+    if (!isTerminal(row.status)) throw new ConflictError("Cancel this run before deleting it.");
+    for (const imageId of await imageIdsForJob(this.db, id)) {
+      await deleteOwnedImage(this.db, this.deps.ctx.store, ownerId, imageId);
+    }
+    await deleteOwnedFinishedJob(this.db, ownerId, id);
   }
 
   /** Queued jobs are cancelled directly; a claimed one is stopped through the worker. */
