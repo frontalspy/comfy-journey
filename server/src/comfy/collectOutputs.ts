@@ -16,15 +16,17 @@ function isSafePart(value: string): boolean {
  * from VHS_VideoCombine, `videos`, `audio`, ...). Each file's own `type` is kept because /view
  * must be asked for "temp" files (PreviewImage) as such. Non-media (audio, animated flags),
  * input-type refs and unsafe paths are dropped, duplicates collapse, and permanent "output" files
- * come ahead of "temp" previews (or replace them, with `previews: false`). Capped at MAX_OUTPUTS_PER_JOB.
+ * come ahead of "temp" previews (or replace them, with `previews: false`). `nodes` limits the result
+ * to the named output nodes. Capped at MAX_OUTPUTS_PER_JOB.
  */
 export function collectOutputFiles(
   entry: ComfyHistoryEntry,
-  options: { previews?: boolean } = {},
+  options: { previews?: boolean; nodes?: readonly string[] } = {},
 ): ComfyFileRef[] {
   const seen = new Set<string>();
   const refs: ComfyFileRef[] = [];
-  for (const output of Object.values(entry.outputs)) {
+  for (const [nodeId, output] of Object.entries(entry.outputs)) {
+    if (options.nodes && !options.nodes.includes(nodeId)) continue;
     for (const list of Object.values(output)) {
       if (!Array.isArray(list)) continue;
       for (const item of list) {

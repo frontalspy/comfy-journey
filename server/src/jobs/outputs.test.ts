@@ -289,3 +289,31 @@ describe("ComfyUI rejecting a workflow", () => {
     expect(JSON.stringify(failed)).not.toMatch(/SECRET|models|KSampler/);
   });
 });
+
+describe("collectOutputFiles with nodes", () => {
+  const entry = (outputs: ComfyHistoryEntry["outputs"]): ComfyHistoryEntry => ({
+    completed: true,
+    statusStr: "success",
+    outputs,
+  });
+  const file = (name: string) => ({ filename: name, subfolder: "", type: "temp" });
+  const steps = entry({
+    "10": { images: [file("base.png")] },
+    "20": { images: [file("upscaled.png")] },
+    "30": { images: [file("final.png")] },
+  });
+
+  it("returns only the files of the named nodes", () => {
+    expect(collectOutputFiles(steps, { nodes: ["30"] }).map((ref) => ref.filename)).toEqual([
+      "final.png",
+    ]);
+  });
+
+  it("returns every node's files when no nodes are named", () => {
+    expect(collectOutputFiles(steps)).toHaveLength(3);
+  });
+
+  it("returns nothing for a node that produced nothing", () => {
+    expect(collectOutputFiles(steps, { nodes: ["99"] })).toEqual([]);
+  });
+});

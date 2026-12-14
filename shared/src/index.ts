@@ -200,6 +200,11 @@ export const workflowManifestSchema = z.object({
    * fallback when the workflow saved nothing).
    */
   previews: z.boolean().default(true),
+  /**
+   * Return only the files these nodes produced, e.g. the one node that shows the final image of a
+   * graph that also previews every intermediate step. Unset returns every output node's files.
+   */
+  outputNodes: z.array(z.string().min(1)).max(20).optional(),
   /** File name of a preview image next to the manifest. */
   preview: z.string().optional(),
   params: z.array(manifestParamSchema),

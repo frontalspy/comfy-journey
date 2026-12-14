@@ -23,6 +23,8 @@ Keep exactly the outputs you want people to receive (a `SaveImage`, or a video s
 nodes also produce temporary files, and by default those are returned too. Delete previews,
 comparers and sound notifiers from the exported graph, or add `"previews": false` to the manifest to
 return only the files the workflow saved (previews are still used if it saved nothing).
+To return just one step of a graph that previews several (the final image, not every upscale),
+name its output node: `"outputNodes": ["914"]` returns only the files that node produced.
 
 ## Manifest
 

@@ -139,6 +139,9 @@ export function checkManifestTargets(
       }
     }
   }
+  for (const nodeId of manifest.outputNodes ?? []) {
+    if (!template[nodeId]) issues.push(`outputNodes: no node ${nodeId}`);
+  }
   // Required images have no default; stand in for the stored image ids a job would supply.
   const probe: Record<string, unknown> = {};
   for (const param of manifest.params) {
