@@ -49,7 +49,9 @@ export class WorkflowRegistry {
     const objectInfo = await this.comfy.objectInfo().catch(() => undefined);
     const next = new Map<string, Entry>();
     for (const found of workflows) {
-      const loaded = this.allowNsfw ? found : withoutNsfwChoices(found);
+      // An nsfw add-on belongs only to an nsfw workflow, and only where nsfw is allowed at all.
+      const keepNsfwChoices = this.allowNsfw && found.manifest.nsfw;
+      const loaded = keepNsfwChoices ? found : withoutNsfwChoices(found);
       const health = objectInfo
         ? checkWorkflowHealth(
             loaded.template,

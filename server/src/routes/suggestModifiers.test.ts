@@ -143,10 +143,16 @@ describe("POST /api/prompt/suggest-modifiers", () => {
     }
   });
 
-  it("sends nsfw choices only when this owner has NSFW content on", async () => {
+  it("sends nsfw choices only in an nsfw workflow, and only when this owner has NSFW content on", async () => {
     const { alice, fake } = await setup(json(200, completion('["gamma"]')), { nsfwVisible: true });
-    expect((await ask(alice)).body).toEqual({ ids: ["gamma"] });
+    expect((await ask(alice, "fixture-mods-nsfw")).body).toEqual({ ids: ["gamma"] });
     expect(sentChoices(fake)).toContain('"value":"gamma"');
+  });
+
+  it("never sends an nsfw choice for a workflow that is not nsfw", async () => {
+    const { alice, fake } = await setup(json(200, completion('["gamma"]')), { nsfwVisible: true });
+    expect((await ask(alice)).body).toEqual({ ids: [] });
+    expect(sentChoices(fake)).not.toContain("gamma");
   });
 
   it("never sends nsfw choices when the server forbids them", async () => {

@@ -69,8 +69,9 @@ or model files.
 
 Each `modifiers` choice is `{ value, label, file }` plus optional `description`, `triggerWords` and
 `nsfw`. `value` is the slug the browser sends; `file` is the LoRA file name, which never leaves the
-server. `nsfw: true` hides the choice unless NSFW content is on (and always when
-`ALLOW_NSFW_WORKFLOWS=false`).
+server. `nsfw: true` marks an add-on for nsfw workflows only: it is dropped from any workflow
+that is not itself `"nsfw": true`, hidden unless NSFW content is on, and removed everywhere when
+`ALLOW_NSFW_WORKFLOWS=false`.
 
 ```json
 {
