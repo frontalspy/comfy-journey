@@ -1,6 +1,6 @@
 import sharp from "sharp";
 
-export const THUMB_SIZE = 384;
+export const THUMB_SIZE = 768;
 /** Decoder guard: refuse absurd inputs rather than allocate for them. */
 const MAX_INPUT_PIXELS = 100_000_000;
 
@@ -21,7 +21,7 @@ export async function describeImage(bytes: Uint8Array): Promise<ImageFacts> {
     const thumbnail = await source
       .rotate()
       .resize({ width: THUMB_SIZE, height: THUMB_SIZE, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 80 })
+      .webp({ quality: 86 })
       .toBuffer();
     return { width: meta.width ?? null, height: meta.height ?? null, thumbnail };
   } catch {
