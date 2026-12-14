@@ -35,7 +35,7 @@ export function describeSettings(image: AppImage, workflow: PublicWorkflow | und
   return facts;
 }
 
-/** "Cinematic Shot 1, Fantasy Wizards & Witches 0.5" for the add-ons a result was made with. */
+/** "Alpha 1, Beta 0.5" for the add-ons a result was made with. */
 export function describeModifiers(
   param: Extract<PublicParam, { type: "modifiers" }>,
   value: unknown,

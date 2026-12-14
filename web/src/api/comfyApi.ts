@@ -13,8 +13,11 @@ import {
   jobSchema,
   type PublicWorkflow,
   publicWorkflowSchema,
+  type SuggestModifiersRequest,
+  type SuggestModifiersResponse,
   type SystemStatus,
   settingsSchema,
+  suggestModifiersResponseSchema,
   systemStatusSchema,
   type UpdateImageRequest,
   type Viewer,
@@ -53,6 +56,11 @@ export const comfyApi = {
 
   enhancePrompt: (body: EnhancePromptRequest): Promise<EnhancePromptResponse> =>
     requestJson("/api/prompt/enhance", enhancePromptResponseSchema, {
+      method: "POST",
+      ...jsonBody(body),
+    }),
+  suggestModifiers: (body: SuggestModifiersRequest): Promise<SuggestModifiersResponse> =>
+    requestJson("/api/prompt/suggest-modifiers", suggestModifiersResponseSchema, {
       method: "POST",
       ...jsonBody(body),
     }),

@@ -1,4 +1,4 @@
-import { type FormEvent, type KeyboardEvent, useId } from "react";
+import { type FormEvent, type KeyboardEvent, type ReactNode, useId } from "react";
 import { Icon } from "../../../components/Icon";
 
 interface PromptBarProps {
@@ -13,6 +13,8 @@ interface PromptBarProps {
   submitting: boolean;
   /** One line under the bar, e.g. "Krea 2 Turbo · 1024 × 1024". */
   summary: string;
+  /** Shown under the summary, e.g. a LoRA added by a trigger word. */
+  notice?: ReactNode;
 }
 
 export function PromptBar({
@@ -25,6 +27,7 @@ export function PromptBar({
   blocker,
   submitting,
   summary,
+  notice,
 }: PromptBarProps) {
   const hintId = useId();
   // With a mouse, Enter sends; on touch it types a newline and the Create button sends.
@@ -82,6 +85,7 @@ export function PromptBar({
       <p className="prompt-hint muted" id={hintId}>
         {summary}
       </p>
+      {notice}
     </div>
   );
 }

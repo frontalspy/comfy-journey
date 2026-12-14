@@ -24,6 +24,7 @@ export function ModifiersParam({ param, value, onChange }: ModifiersParamProps) 
   const chosen = chosenOf(value);
   const available = param.choices.filter((choice) => !chosen.some((c) => c.id === choice.value));
   const labelOf = (choiceId: string) => param.choices.find((c) => c.value === choiceId);
+  const triggered = available.filter((choice) => choice.triggerWords?.length);
 
   return (
     <div className="field">
@@ -86,6 +87,14 @@ export function ModifiersParam({ param, value, onChange }: ModifiersParamProps) 
             </button>
           ))}
         </fieldset>
+      ) : null}
+      {chosen.length < param.maxCount && triggered.length > 0 ? (
+        <p className="field-hint">
+          Added automatically when the prompt has its trigger words:{" "}
+          {triggered
+            .map((choice) => `${choice.label} (${choice.triggerWords?.join(", ")})`)
+            .join(" · ")}
+        </p>
       ) : null}
     </div>
   );

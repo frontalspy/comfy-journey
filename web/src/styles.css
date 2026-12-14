@@ -492,6 +492,21 @@ button.chip[aria-checked="true"] {
   font-size: 12.5px;
 }
 
+.trigger-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.trigger-note:empty {
+  margin: 0;
+}
+
+.trigger-note .btn {
+  min-height: 44px;
+}
+
 .workflow-pick {
   display: flex;
   align-items: center;

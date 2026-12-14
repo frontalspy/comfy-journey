@@ -11,8 +11,8 @@ const param: Extract<PublicParam, { type: "modifiers" }> = {
   maxCount: 3,
   strength: { min: 0, max: 1.5, step: 0.05, default: 1 },
   choices: [
-    { value: "a", label: "Cinematic Shot" },
-    { value: "b", label: "Dark Brush" },
+    { value: "a", label: "Alpha" },
+    { value: "b", label: "Beta" },
   ],
 };
 
@@ -23,7 +23,7 @@ describe("describeModifiers", () => {
         { id: "b", strength: 0.5 },
         { id: "a", strength: 1 },
       ]),
-    ).toBe("Dark Brush 0.5, Cinematic Shot 1");
+    ).toBe("Beta 0.5, Alpha 1");
   });
 
   it("ignores unknown ids and malformed entries, and non-lists", () => {

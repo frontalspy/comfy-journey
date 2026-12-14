@@ -65,6 +65,36 @@ Every param has `id`, `label`, `type`, and (except `modifiers` and optional bool
 A workflow shows **Needs attention** on the Workflows page when ComfyUI is missing one of its nodes
 or model files.
 
+### LoRA choices and trigger words
+
+Each `modifiers` choice is `{ value, label, file }` plus optional `description`, `triggerWords` and
+`nsfw`. `value` is the slug the browser sends; `file` is the LoRA file name, which never leaves the
+server. `nsfw: true` hides the choice unless NSFW content is on (and always when
+`ALLOW_NSFW_WORKFLOWS=false`).
+
+```json
+{
+  "value": "alpha-style",
+  "label": "Alpha Style",
+  "description": "Soft light and muted colour.",
+  "triggerWords": ["vivid", "soft glow"],
+  "file": "alpha-style.safetensors"
+}
+```
+
+`triggerWords` (up to 20, each up to 80 characters) are the words the LoRA was trained on. The
+settings sheet shows them as a hint, and **typing one in the prompt adds the LoRA automatically**
+at `strength.default`, about half a second after typing pauses. Matching ignores case and needs the
+whole word or phrase (`vivid` does not match "vividly"); words under 3 characters never
+match. It only adds: it respects `maxCount`, never changes a LoRA already on, and a LoRA the person
+removes (or undoes from the note under the prompt bar) stays off until the prompt is cleared, sent
+or replaced. Leave `triggerWords` out for a LoRA that should only be picked by hand.
+
+When a language model is configured (`LLM_URL`), the LoRA section also has **Suggest LoRAs**: the
+model sees each visible choice's `value`, `label`, `description` and `triggerWords` (never `file`)
+and its picks are offered as chips; nothing is added until the person taps one. A good
+`description` makes those suggestions better.
+
 ## Video
 
 Workflows whose output is a video work like image workflows: use `kind` `t2v` or `i2v` and end the

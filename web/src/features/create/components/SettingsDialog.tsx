@@ -1,8 +1,9 @@
-import type { PublicWorkflow } from "@comfy/shared";
+import type { PublicParam, PublicWorkflow } from "@comfy/shared";
 import { Icon } from "../../../components/Icon";
 import { ModalDialog } from "../../../components/ModalDialog";
 import { activeAspect, aspectOptions, type FormValues, splitParams } from "../formValues";
 import { ParamField } from "./params/ParamField";
+import { SuggestModifiers } from "./SuggestModifiers";
 
 interface SettingsDialogProps {
   open: boolean;
@@ -12,6 +13,10 @@ interface SettingsDialogProps {
   onChange: (paramId: string, value: unknown) => void;
   /** A parameter the Create bar already handles, so it is not repeated here. */
   hiddenParamId?: string;
+  /** The prompt text, for "Suggest LoRAs". */
+  prompt: string;
+  /** Whether the server has a language model to suggest LoRAs with. */
+  suggestAvailable: boolean;
 }
 
 /** Size, count and every other setting: a popover on desktop, a bottom sheet on a phone. */
@@ -22,6 +27,8 @@ export function SettingsDialog({
   values,
   onChange,
   hiddenParamId,
+  prompt,
+  suggestAvailable,
 }: SettingsDialogProps) {
   const split = splitParams(workflow);
   const aspects = split.width && split.height ? aspectOptions(split.width, split.height) : [];
@@ -31,6 +38,31 @@ export function SettingsDialog({
   const shown = split.rest.filter((param) => param.id !== hiddenParamId);
   const basic = shown.filter((param) => !param.advanced);
   const advanced = shown.filter((param) => param.advanced);
+  const field = (param: PublicParam) => {
+    const input = (
+      <ParamField
+        key={param.id}
+        param={param}
+        value={values[param.id]}
+        onChange={(v) => onChange(param.id, v)}
+      />
+    );
+    if (param.type !== "modifiers") return input;
+    // The LoRA section also offers suggestions from the language model.
+    return (
+      <div key={param.id} className="stack">
+        {input}
+        <SuggestModifiers
+          available={suggestAvailable}
+          prompt={prompt}
+          workflowId={workflow.id}
+          param={param}
+          value={values[param.id]}
+          onChange={(v) => onChange(param.id, v)}
+        />
+      </div>
+    );
+  };
 
   return (
     <ModalDialog open={open} onClose={onClose} label="Settings" className="sheet">
@@ -79,14 +111,7 @@ export function SettingsDialog({
           />
         ) : null}
 
-        {basic.map((param) => (
-          <ParamField
-            key={param.id}
-            param={param}
-            value={values[param.id]}
-            onChange={(v) => onChange(param.id, v)}
-          />
-        ))}
+        {basic.map(field)}
 
         {advanced.length > 0 ? (
           <details>
@@ -97,14 +122,7 @@ export function SettingsDialog({
               Advanced
             </summary>
             <div className="stack" style={{ marginTop: 12 }}>
-              {advanced.map((param) => (
-                <ParamField
-                  key={param.id}
-                  param={param}
-                  value={values[param.id]}
-                  onChange={(v) => onChange(param.id, v)}
-                />
-              ))}
+              {advanced.map(field)}
             </div>
           </details>
         ) : null}

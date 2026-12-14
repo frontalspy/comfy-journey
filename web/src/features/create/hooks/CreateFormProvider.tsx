@@ -43,6 +43,11 @@ interface CreateFormState {
   setValue: (workflowId: string, paramId: string, value: unknown) => void;
   /** Replaces a workflow's remembered values and selects it ("reuse settings"). */
   replaceValues: (workflowId: string, values: Record<string, unknown>) => void;
+  /**
+   * Per workflow, LoRAs the person removed since its prompt started, so a trigger word does not
+   * add them back. Memory for this visit only (never saved); read and changed outside render.
+   */
+  dismissedModifiers: Map<string, Set<string>>;
 }
 
 const CreateFormContext = createContext<CreateFormState | null>(null);
@@ -52,6 +57,7 @@ export function CreateFormProvider({ children }: { children: ReactNode }) {
   const [form, setForm] = useState<StoredForm>(
     () => readStored(KEY, validate) ?? { workflowId: null, values: {} },
   );
+  const [dismissedModifiers] = useState(() => new Map<string, Set<string>>());
 
   useEffect(() => {
     const timer = setTimeout(() => writeStored(KEY, form), SAVE_DELAY_MS);
@@ -83,8 +89,9 @@ export function CreateFormProvider({ children }: { children: ReactNode }) {
       selectWorkflow,
       setValue,
       replaceValues,
+      dismissedModifiers,
     }),
-    [form, selectWorkflow, setValue, replaceValues],
+    [form, selectWorkflow, setValue, replaceValues, dismissedModifiers],
   );
 
   return <CreateFormContext.Provider value={state}>{children}</CreateFormContext.Provider>;

@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+import { loraWorkflow } from "../../test/fixtures";
+import { withoutNsfwChoices } from "../workflows/nsfwChoices";
+import {
+  type ChosenModifier,
+  containsTrigger,
+  modifierLabels,
+  modifiersParam,
+  triggeredModifiers,
+} from "./triggerWords";
+
+const param = modifiersParam(loraWorkflow);
+if (!param) throw new Error("fixture has no modifiers param");
+
+const added = (
+  prompt: string,
+  chosen: ChosenModifier[] = [],
+  dismissed: string[] = [],
+  menu = param,
+): string[] =>
+  triggeredModifiers({ prompt, param: menu, chosen, dismissed: new Set(dismissed) }).map(
+    (entry) => entry.id,
+  );
+
+describe("containsTrigger", () => {
+  it("matches whole words in any case, next to punctuation", () => {
+    expect(containsTrigger("A VIVID fox", "vivid")).toBe(true);
+    expect(containsTrigger("fox, vivid.", "Vivid")).toBe(true);
+    expect(containsTrigger("(vivid)", "vivid")).toBe(true);
+    expect(containsTrigger("b3ta", "B3TA")).toBe(true);
+  });
+
+  it("does not match inside another word", () => {
+    expect(containsTrigger("vividly lit", "vivid")).toBe(false);
+    expect(containsTrigger("nonvivid", "vivid")).toBe(false);
+    expect(containsTrigger("vivid_fox", "vivid")).toBe(false);
+    expect(containsTrigger("b3ta2", "b3ta")).toBe(false);
+  });
+
+  it("matches a phrase across any spacing, and only as a whole", () => {
+    expect(containsTrigger("a soft   glow on a fox", "soft glow")).toBe(true);
+    expect(containsTrigger("a soft\nglow", "soft glow")).toBe(true);
+    expect(containsTrigger("a soft glows reel", "soft glow")).toBe(false);
+    expect(containsTrigger("a soft fox in a glow", "soft glow")).toBe(false);
+  });
+
+  it("ignores empty and one- or two-character words", () => {
+    for (const word of ["", "  ", "a", "xl", " x "]) {
+      expect(containsTrigger("a xl x fox", word)).toBe(false);
+    }
+  });
+
+  it("treats regex characters literally", () => {
+    expect(containsTrigger("style (v2)", "(v2)")).toBe(true);
+    expect(containsTrigger("a.b.c", "a*c")).toBe(false);
+  });
+});
+
+describe("triggeredModifiers", () => {
+  it("adds matching LoRAs at the default strength, in menu order", () => {
+    const result = triggeredModifiers({
+      prompt: "b3ta photo, vivid",
+      param,
+      chosen: [],
+      dismissed: new Set(),
+    });
+    expect(result).toEqual([
+      { id: "alpha", strength: 0.8 },
+      { id: "beta", strength: 0.8 },
+    ]);
+  });
+
+  it("adds nothing without a match", () => {
+    expect(added("a plain fox")).toEqual([]);
+  });
+
+  it("skips one already on, without touching it", () => {
+    expect(added("vivid b3ta", [{ id: "alpha", strength: 0.2 }])).toEqual(["beta"]);
+  });
+
+  it("respects maxCount", () => {
+    expect(added("vivid b3ta", [{ id: "delta", strength: 1 }])).toEqual(["alpha"]);
+    expect(
+      added("vivid", [
+        { id: "delta", strength: 1 },
+        { id: "beta", strength: 1 },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("never re-adds a dismissed LoRA", () => {
+    expect(added("vivid b3ta", [], ["alpha"])).toEqual(["beta"]);
+  });
+
+  it("only offers choices in the menu given, so hidden NSFW ones never come back", () => {
+    expect(added("gammaword")).toEqual(["gamma"]);
+    const safe = modifiersParam(withoutNsfwChoices([loraWorkflow])[0]);
+    if (!safe) throw new Error("menu missing");
+    expect(added("gammaword", [], [], safe)).toEqual([]);
+  });
+
+  it("leaves unknown ids alone and counts them toward the limit", () => {
+    expect(added("vivid b3ta", [{ id: "gone", strength: 1 }], ["unknown"])).toEqual(["alpha"]);
+  });
+});
+
+describe("modifierLabels", () => {
+  it("names the LoRAs that are on, skipping unknown ids and bad values", () => {
+    const value = [
+      { id: "beta", strength: 1 },
+      { id: "gone", strength: 1 },
+      { id: "alpha", strength: 1 },
+    ];
+    expect(modifierLabels(param, value)).toEqual(["B3TA", "Alpha Style"]);
+    expect(modifierLabels(param, "junk")).toEqual([]);
+    expect(modifierLabels(undefined, value)).toEqual([]);
+  });
+});
