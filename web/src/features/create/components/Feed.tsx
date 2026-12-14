@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { EmptyState } from "../../../components/EmptyState";
 import { QueryBoundary } from "../../../components/QueryBoundary";
 import { useLoadMoreSentinel } from "../../../hooks/useLoadMoreSentinel";
-import { useCreateJob } from "../../jobs/hooks/useJobMutations";
+import { useCreateJob, useDeleteJob } from "../../jobs/hooks/useJobMutations";
 import { useJobs } from "../../jobs/hooks/useJobs";
 import { readJobMeta } from "../../jobs/jobMeta";
 import { useLightbox } from "../../lightbox/LightboxProvider";
@@ -21,6 +21,7 @@ export function Feed() {
   const actions = useImageActions();
   const { openLightbox } = useLightbox();
   const createJob = useCreateJob();
+  const deleteJob = useDeleteJob();
   const { dismissed, dismiss } = useDismissedJobs();
 
   // The remembered requests are re-read whenever the job list changes (a new job stores its own first).
@@ -44,6 +45,12 @@ export function Feed() {
       prompt: group.meta.prompt,
     });
     dismiss(group.jobId);
+  }
+
+  /** A run with a job row is deleted in one request; pictures whose job is gone one by one. */
+  function deleteRun(group: FeedGroup): void {
+    if (group.job) deleteJob.mutate(group.job.id);
+    else for (const image of group.images) actions.remove(image);
   }
 
   return (
@@ -75,6 +82,7 @@ export function Feed() {
               onOpen={openLightbox}
               onRetry={retry}
               onDismiss={dismiss}
+              onDeleteRun={deleteRun}
             />
           ))}
         </ul>

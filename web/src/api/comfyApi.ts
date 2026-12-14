@@ -96,6 +96,9 @@ export const comfyApi = {
       method: "PATCH",
       ...jsonBody(patch),
     }),
+  deleteJob: async (id: string): Promise<void> => {
+    await request(`/api/jobs/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
   deleteImage: async (id: string): Promise<void> => {
     await request(`/api/images/${encodeURIComponent(id)}`, { method: "DELETE" });
   },

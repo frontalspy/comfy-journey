@@ -1,4 +1,6 @@
 import type { AppImage } from "@comfy/shared";
+import { ConfirmButton } from "../../../components/ConfirmButton";
+import { Icon } from "../../../components/Icon";
 import type { ImageActions } from "../../media/hooks/useImageActions";
 import { MediaTile } from "../../media/MediaTile";
 import { expectedCount, expectedRatio, type FeedGroup, isActive } from "../feedModel";
@@ -12,6 +14,7 @@ interface FeedRowProps {
   onOpen: (images: readonly AppImage[], image: AppImage) => void;
   onRetry: (group: FeedGroup) => void;
   onDismiss: (jobId: string) => void;
+  onDeleteRun: (group: FeedGroup) => void;
   /** The first row loads its images eagerly; the rest lazily. */
   first: boolean;
 }
@@ -27,6 +30,7 @@ export function FeedRow({
   onOpen,
   onRetry,
   onDismiss,
+  onDeleteRun,
   first,
 }: FeedRowProps) {
   const { job, meta, images } = group;
@@ -48,6 +52,15 @@ export function FeedRow({
             <span className="chip">
               {first4.width}×{first4.height}
             </span>
+          ) : null}
+          {!active && (job || images.length > 0) ? (
+            <ConfirmButton
+              className="btn btn-small btn-danger"
+              label="Delete this run"
+              onConfirm={() => onDeleteRun(group)}
+            >
+              <Icon name="trash" size={16} /> Delete
+            </ConfirmButton>
           ) : null}
         </div>
       </div>

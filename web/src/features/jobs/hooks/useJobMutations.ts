@@ -26,6 +26,22 @@ export function useCreateJob() {
   });
 }
 
+/** Deletes a finished run with all its pictures. */
+export function useDeleteJob() {
+  const queryClient = useQueryClient();
+  const { notify } = useToast();
+  return useMutation({
+    mutationFn: comfyApi.deleteJob,
+    onSuccess: (_none, jobId) => {
+      queryClient.setQueryData<Job[]>(JOBS_KEY, (current) =>
+        (current ?? []).filter((existing) => existing.id !== jobId),
+      );
+      void queryClient.invalidateQueries({ queryKey: ["images"] });
+    },
+    onError: (error) => notify(error.message, "error"),
+  });
+}
+
 export function useCancelJob() {
   const queryClient = useQueryClient();
   const { notify } = useToast();
