@@ -82,6 +82,8 @@ const modifierChoiceShape = {
   description: z.string().max(300).optional(),
   /** Words to put in the prompt for this modifier to take effect; shown as a hint. */
   triggerWords: z.array(z.string().max(80)).max(20).optional(),
+  /** Hidden, like an nsfw workflow, unless NSFW content is switched on. */
+  nsfw: z.boolean().optional(),
 };
 const modifiersShape = {
   ...paramBase,

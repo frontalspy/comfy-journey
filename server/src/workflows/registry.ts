@@ -1,5 +1,5 @@
 import path from "node:path";
-import type { PublicWorkflow } from "@comfy/shared";
+import type { ManifestParam, PublicWorkflow } from "@comfy/shared";
 import type { ComfyClient } from "../comfy/client.js";
 import { checkWorkflowHealth } from "./health.js";
 import { type LoadedWorkflow, loadWorkflows } from "./loader.js";
@@ -13,6 +13,18 @@ interface Entry {
 }
 
 export interface RegisteredWorkflow extends Entry {}
+
+/** Drops nsfw modifier choices (and defaults that name them) from a workflow's manifest. */
+function withoutNsfwChoices(loaded: LoadedWorkflow): LoadedWorkflow {
+  const params = loaded.manifest.params.flatMap((param): ManifestParam[] => {
+    if (param.type !== "modifiers") return [param];
+    const choices = param.choices.filter((choice) => !choice.nsfw);
+    if (choices.length === 0) return [];
+    const kept = new Set(choices.map((choice) => choice.value));
+    return [{ ...param, choices, default: param.default.filter((d) => kept.has(d.id)) }];
+  });
+  return { ...loaded, manifest: { ...loaded.manifest, params } };
+}
 
 /**
  * The workflows on disk plus their health against ComfyUI's /object_info. If ComfyUI cannot be
@@ -36,7 +48,8 @@ export class WorkflowRegistry {
     }
     const objectInfo = await this.comfy.objectInfo().catch(() => undefined);
     const next = new Map<string, Entry>();
-    for (const loaded of workflows) {
+    for (const found of workflows) {
+      const loaded = this.allowNsfw ? found : withoutNsfwChoices(found);
       const health = objectInfo
         ? checkWorkflowHealth(
             loaded.template,
