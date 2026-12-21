@@ -142,8 +142,13 @@ export function useCreateForm(): CreateForm {
     // Auto: unless the person picked this workflow (Edit, a preset), let the router choose.
     let chosen: RoutedForm = { workflow, values: withAttachments(workflow, values) };
     if (!state.pinned && routerReady && splitParams(workflow).prompt) {
-      const routed = await routeFor(workflow, values);
-      if (routed && !missingRequirement(routed.workflow, routed.values)) chosen = routed;
+      state.setRoutingPrompt(promptText(workflow, values).trim());
+      try {
+        const routed = await routeFor(workflow, values);
+        if (routed && !missingRequirement(routed.workflow, routed.values)) chosen = routed;
+      } finally {
+        state.setRoutingPrompt(null);
+      }
     }
     if (pictureCapacity(chosen.workflow) < attached.length) {
       notify(

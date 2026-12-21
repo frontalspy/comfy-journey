@@ -11,10 +11,12 @@ import { useImageActions } from "../../media/hooks/useImageActions";
 import { useImages } from "../../media/hooks/useImages";
 import { useWorkflows } from "../../workflows/hooks/useWorkflows";
 import { buildFeed, type FeedGroup } from "../feedModel";
+import { useCreateFormState } from "../hooks/CreateFormProvider";
 import { useDismissedJobs } from "../hooks/useDismissedJobs";
 import { useEditRun } from "../hooks/useEditRun";
 import { type MediaMode, modeOfKind } from "../mediaMode";
 import { FeedRow } from "./FeedRow";
+import { RoutingRow } from "./RoutingRow";
 
 /** The newest-first feed of the current mode (images or videos) under the prompt bar. */
 export function Feed({ mode }: { mode: MediaMode }) {
@@ -27,6 +29,7 @@ export function Feed({ mode }: { mode: MediaMode }) {
   const deleteJob = useDeleteJob();
   const { canEdit, editRun, canRunFullQuality, runFullQuality } = useEditRun();
   const { dismissed, dismiss } = useDismissedJobs();
+  const { routingPrompt } = useCreateFormState();
 
   // The remembered requests are re-read whenever the job list changes (a new job stores its own first).
   const groups = useMemo(
@@ -66,12 +69,15 @@ export function Feed({ mode }: { mode: MediaMode }) {
         void gallery.refetch();
       }}
     >
-      {groups.length === 0 ? (
+      {groups.length === 0 && routingPrompt === null ? (
         <EmptyState title="Nothing here yet">
           <p>Describe something above and press Create. Your results will collect here.</p>
         </EmptyState>
       ) : (
         <ul className="feed" aria-label="Results">
+          {routingPrompt !== null ? (
+            <RoutingRow prompt={routingPrompt} ratio={mode === "video" ? 16 / 9 : 1} />
+          ) : null}
           {groups.map((group, index) => (
             <FeedRow
               key={group.jobId}

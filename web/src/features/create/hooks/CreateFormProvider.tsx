@@ -60,6 +60,9 @@ interface CreateFormState {
   /** Stored picture ids attached from the prompt bar; they go to whichever workflow is chosen. */
   attachments: string[];
   setAttachments: (ids: string[]) => void;
+  /** The prompt being routed right now (null otherwise), shown in the feed as a placeholder run. */
+  routingPrompt: string | null;
+  setRoutingPrompt: (prompt: string | null) => void;
   /**
    * Per workflow, LoRAs the person removed since its prompt started, so a trigger word does not
    * add them back. Memory for this visit only (never saved); read and changed outside render.
@@ -76,6 +79,7 @@ export function CreateFormProvider({ children }: { children: ReactNode }) {
   );
   const [pinned, setPinned] = useState(false);
   const [attachments, setAttachments] = useState<string[]>([]);
+  const [routingPrompt, setRoutingPrompt] = useState<string | null>(null);
   const [dismissedModifiers] = useState(() => new Map<string, Set<string>>());
 
   useEffect(() => {
@@ -127,12 +131,15 @@ export function CreateFormProvider({ children }: { children: ReactNode }) {
       setQuickDraft,
       attachments,
       setAttachments,
+      routingPrompt,
+      setRoutingPrompt,
       dismissedModifiers,
     }),
     [
       form,
       pinned,
       attachments,
+      routingPrompt,
       selectWorkflow,
       setValue,
       replaceValues,
