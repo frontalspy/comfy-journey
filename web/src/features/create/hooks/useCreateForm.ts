@@ -1,6 +1,6 @@
 import type { PublicWorkflow } from "@comfy/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { comfyApi } from "../../../api/comfyApi";
 import { useToast } from "../../../components/Toasts";
 import { readStored, writeStored } from "../../../storage";
@@ -30,8 +30,11 @@ import {
 } from "../promptLibrary";
 import { useCreateFormState } from "./CreateFormProvider";
 
-/** How long Create waits for the router before using the workflow already selected. */
-const ROUTE_WAIT_MS = 3_000;
+/**
+ * How long Create waits for the router before using the workflow already selected. It must cover
+ * the server loading the model after another one was in memory (several seconds).
+ */
+const ROUTE_WAIT_MS = 15_000;
 
 export interface CreateForm {
   workflows: PublicWorkflow[];
@@ -66,6 +69,8 @@ export function useCreateForm(): CreateForm {
   const routerReady = useSystem().data?.promptEnhance === true;
   const { notify } = useToast();
   const attached = state.attachments;
+  // True from pressing Create until the job is accepted, so a second press cannot start a twin.
+  const [routing, setRouting] = useState(false);
 
   const workflow = useMemo(() => {
     const usable = workflows.filter((candidate) => candidate.available);
@@ -132,7 +137,7 @@ export function useCreateForm(): CreateForm {
     [queryClient, nsfwVisible, workflows, state, attached],
   );
 
-  const submit = useCallback(async (): Promise<boolean> => {
+  const submitNow = useCallback(async (): Promise<boolean> => {
     if (!workflow || blocker) return false;
     // Auto: unless the person picked this workflow (Edit, a preset), let the router choose.
     let chosen: RoutedForm = { workflow, values: withAttachments(workflow, values) };
@@ -184,6 +189,16 @@ export function useCreateForm(): CreateForm {
     notify,
   ]);
 
+  const submit = useCallback(async (): Promise<boolean> => {
+    if (routing) return false;
+    setRouting(true);
+    try {
+      return await submitNow();
+    } finally {
+      setRouting(false);
+    }
+  }, [routing, submitNow]);
+
   /** Switches workflow, bringing the prompt and any shared settings along. */
   function selectWorkflow(workflowId: string): void {
     const target = workflows.find((candidate) => candidate.id === workflowId);
@@ -222,7 +237,7 @@ export function useCreateForm(): CreateForm {
     isPending,
     error,
     blocker,
-    submitting: createJob.isPending,
+    submitting: createJob.isPending || routing,
     selectWorkflow,
     quickDraft: state.quickDraft,
     setQuickDraft,

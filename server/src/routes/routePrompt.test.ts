@@ -95,6 +95,7 @@ describe("POST /api/prompt/route", () => {
         modifierIds: [],
         source: "fallback",
       });
+      expect(harness?.warnings.join("\n")).toMatch(/\[route\] used the default workflow: /);
       await harness?.close();
       await upstream?.close();
     }

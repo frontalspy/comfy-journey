@@ -4,8 +4,11 @@ import { HttpError } from "../core/kit/index.js";
 import { EXPLICIT_TERMS } from "./explicitTerms.js";
 import { chatCompletion, withoutThinking } from "./llm.js";
 
-/** Routing never makes someone wait longer than this, whatever the model's own timeout is. */
-const ROUTE_BUDGET_MS = 5_000;
+/**
+ * Routing never makes someone wait longer than this, whatever the model's own timeout is. It has to
+ * cover the server loading the model after another one was in memory, which takes several seconds.
+ */
+const ROUTE_BUDGET_MS = 15_000;
 const MAX_TOKENS = 60;
 
 export interface RoutableWorkflow {
@@ -112,6 +115,8 @@ export const hasExplicitTerm = (prompt: string): boolean => EXPLICIT.test(prompt
 export interface RoutedWorkflow {
   manifest: WorkflowManifest;
   source: "model" | "fallback";
+  /** Why the default was used, for the server log; never the prompt or the answer. */
+  reason?: string;
 }
 
 /**
@@ -149,9 +154,11 @@ export async function routeWorkflow(
     if (chosen?.nsfw && !hasExplicitTerm(prompt)) chosen = await pick(safe);
     return chosen
       ? { manifest: chosen, source: "model" }
-      : { manifest: fallback, source: "fallback" };
+      : { manifest: fallback, source: "fallback", reason: "the answer named no usable workflow" };
   } catch (err) {
-    if (err instanceof HttpError) return { manifest: fallback, source: "fallback" };
+    if (err instanceof HttpError) {
+      return { manifest: fallback, source: "fallback", reason: err.message };
+    }
     throw err;
   }
 }

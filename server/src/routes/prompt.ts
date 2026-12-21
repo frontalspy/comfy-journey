@@ -101,6 +101,7 @@ export function promptRoutes(services: AppServices): Router {
       routeWorkflow(llm, input.prompt, candidates, cancel),
     );
     if (!routed) throw new NotFoundError("No workflow is available for that.");
+    if (routed.reason) services.ctx.log.warn(`[route] used the default workflow: ${routed.reason}`);
 
     // LoRAs beyond the workflow's defaults; skipped when the model already failed once.
     const param = routed.manifest.params.find((p) => p.type === "modifiers");

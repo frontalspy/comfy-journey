@@ -107,6 +107,32 @@ describe("Auto routing on Create", () => {
     expect(form().workflow?.id).toBe("other");
   });
 
+  it("ignores a second press of Create while the router is still answering", async () => {
+    let answer: (value: ReturnType<typeof route>) => void = () => {};
+    vi.spyOn(comfyApi, "routePrompt").mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const createJob = vi.spyOn(comfyApi, "createJob").mockResolvedValue(job);
+    const form = setup([exampleWorkflow, other], { routerReady: true });
+    act(() => form().setValue("prompt", "a fox"));
+
+    let first: Promise<boolean> = Promise.resolve(false);
+    act(() => {
+      first = form().submit();
+    });
+    expect(form().submitting).toBe(true);
+    let second = true;
+    await act(async () => {
+      second = await form().submit();
+    });
+    expect(second).toBe(false);
+
+    await act(async () => {
+      answer(route("other"));
+      await first;
+    });
+    expect(createJob).toHaveBeenCalledTimes(1);
+    expect(form().submitting).toBe(false);
+  });
+
   it("leaves a workflow the person chose alone, for one Create", async () => {
     const routePrompt = vi.spyOn(comfyApi, "routePrompt").mockResolvedValue(route("example"));
     const createJob = vi.spyOn(comfyApi, "createJob").mockResolvedValue(job);
