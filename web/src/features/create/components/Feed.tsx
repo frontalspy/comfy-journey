@@ -29,7 +29,7 @@ export function Feed({ mode }: { mode: MediaMode }) {
   const deleteJob = useDeleteJob();
   const { canEdit, editRun, canRunFullQuality, runFullQuality } = useEditRun();
   const { dismissed, dismiss } = useDismissedJobs();
-  const { routingPrompt } = useCreateFormState();
+  const { routing } = useCreateFormState();
 
   // The remembered requests are re-read whenever the job list changes (a new job stores its own first).
   const groups = useMemo(
@@ -69,15 +69,13 @@ export function Feed({ mode }: { mode: MediaMode }) {
         void gallery.refetch();
       }}
     >
-      {groups.length === 0 && routingPrompt === null ? (
+      {groups.length === 0 && routing === null ? (
         <EmptyState title="Nothing here yet">
           <p>Describe something above and press Create. Your results will collect here.</p>
         </EmptyState>
       ) : (
         <ul className="feed" aria-label="Results">
-          {routingPrompt !== null ? (
-            <RoutingRow prompt={routingPrompt} ratio={mode === "video" ? 16 / 9 : 1} />
-          ) : null}
+          {routing !== null ? <RoutingRow {...routing} /> : null}
           {groups.map((group, index) => (
             <FeedRow
               key={group.jobId}

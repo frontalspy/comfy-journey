@@ -9,6 +9,15 @@ import {
 } from "react";
 import { readStored, writeStored } from "../../../storage";
 
+/** What the feed's placeholder run needs while the router answers: the run's size and shape. */
+export interface RoutingState {
+  prompt: string;
+  /** How many results the run will make. */
+  count: number;
+  /** Width over height of each result. */
+  ratio: number;
+}
+
 interface StoredForm {
   workflowId: string | null;
   /** Per workflow, the raw remembered values; validated against the workflow when read. */
@@ -61,8 +70,8 @@ interface CreateFormState {
   attachments: string[];
   setAttachments: (ids: string[]) => void;
   /** The prompt being routed right now (null otherwise), shown in the feed as a placeholder run. */
-  routingPrompt: string | null;
-  setRoutingPrompt: (prompt: string | null) => void;
+  routing: RoutingState | null;
+  setRouting: (routing: RoutingState | null) => void;
   /**
    * Per workflow, LoRAs the person removed since its prompt started, so a trigger word does not
    * add them back. Memory for this visit only (never saved); read and changed outside render.
@@ -79,7 +88,7 @@ export function CreateFormProvider({ children }: { children: ReactNode }) {
   );
   const [pinned, setPinned] = useState(false);
   const [attachments, setAttachments] = useState<string[]>([]);
-  const [routingPrompt, setRoutingPrompt] = useState<string | null>(null);
+  const [routing, setRouting] = useState<RoutingState | null>(null);
   const [dismissedModifiers] = useState(() => new Map<string, Set<string>>());
 
   useEffect(() => {
@@ -131,15 +140,15 @@ export function CreateFormProvider({ children }: { children: ReactNode }) {
       setQuickDraft,
       attachments,
       setAttachments,
-      routingPrompt,
-      setRoutingPrompt,
+      routing,
+      setRouting,
       dismissedModifiers,
     }),
     [
       form,
       pinned,
       attachments,
-      routingPrompt,
+      routing,
       selectWorkflow,
       setValue,
       replaceValues,

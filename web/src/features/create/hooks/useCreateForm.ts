@@ -10,6 +10,7 @@ import { useNsfwVisible } from "../../settings/hooks/useSettings";
 import { useVisibleWorkflows } from "../../workflows/hooks/useWorkflows";
 import { fillPictures, pictureCapacity } from "../attachments";
 import { applyRoute, type RoutedForm } from "../autoRoute";
+import { expectedCount, expectedRatio } from "../feedModel";
 import {
   carryValues,
   type FormValues,
@@ -28,13 +29,28 @@ import {
   presetBlocker,
   type StylePreset,
 } from "../promptLibrary";
-import { useCreateFormState } from "./CreateFormProvider";
+import { type RoutingState, useCreateFormState } from "./CreateFormProvider";
 
 /**
  * How long Create waits for the router before using the workflow already selected. It must cover
  * the server loading the model after another one was in memory (several seconds).
  */
 const ROUTE_WAIT_MS = 15_000;
+
+/** The placeholder run: the prompt, and as many tiles, of the same shape, as the run will make. */
+function routingState(workflow: PublicWorkflow, values: FormValues): RoutingState {
+  const meta = { workflowId: workflow.id, prompt: promptText(workflow, values).trim(), values };
+  const aspect = typeof values.aspect === "string" ? /^(\d+):(\d+)/.exec(values.aspect) : null;
+  const ratio =
+    typeof values.width === "number"
+      ? expectedRatio(meta)
+      : aspect
+        ? Number(aspect[1]) / Number(aspect[2])
+        : modeOfKind(workflow.kind) === "video"
+          ? 16 / 9
+          : 1;
+  return { prompt: meta.prompt, count: expectedCount(meta), ratio };
+}
 
 export interface CreateForm {
   workflows: PublicWorkflow[];
@@ -149,12 +165,12 @@ export function useCreateForm(): CreateForm {
     // Auto: unless the person picked this workflow (Edit, a preset), let the router choose.
     let chosen: RoutedForm = { workflow, values: withAttachments(workflow, values) };
     if (!state.pinned && routerReady && splitParams(workflow).prompt) {
-      state.setRoutingPrompt(promptText(workflow, values).trim());
+      state.setRouting(routingState(workflow, values));
       try {
         const routed = await routeFor(workflow, values);
         if (routed && !missingRequirement(routed.workflow, routed.values)) chosen = routed;
       } finally {
-        state.setRoutingPrompt(null);
+        state.setRouting(null);
       }
     }
     if (pictureCapacity(chosen.workflow) < attached.length) {
