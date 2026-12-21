@@ -125,6 +125,46 @@ describe("Auto routing on Create", () => {
     expect(routePrompt).toHaveBeenCalledTimes(1);
   });
 
+  const editing: PublicWorkflow = {
+    ...exampleWorkflow,
+    id: "editing",
+    name: "Editing",
+    kind: "img2img",
+    params: [
+      ...exampleWorkflow.params,
+      { id: "ref", label: "Ref", type: "image", default: null, required: true, advanced: false },
+    ],
+  };
+
+  it("routes attached pictures to a workflow that takes them and clears them afterwards", async () => {
+    const routePrompt = vi.spyOn(comfyApi, "routePrompt").mockResolvedValue(route("editing"));
+    const createJob = vi.spyOn(comfyApi, "createJob").mockResolvedValue(job);
+    const form = setup([exampleWorkflow, editing], { routerReady: true });
+    act(() => form().setAttachments(["pic-1"]));
+
+    expect(await submit(form, "make her smile")).toBe(true);
+    expect(routePrompt).toHaveBeenCalledWith({
+      prompt: "make her smile",
+      mode: "image",
+      imageCount: 1,
+    });
+    expect(createJob.mock.calls[0]?.[0]).toMatchObject({
+      workflowId: "editing",
+      values: { ref: "pic-1" },
+    });
+    expect(form().attachments).toEqual([]);
+  });
+
+  it("refuses attached pictures when no workflow that takes them can be chosen", async () => {
+    const createJob = vi.spyOn(comfyApi, "createJob").mockResolvedValue(job);
+    const form = setup([exampleWorkflow, editing]); // the router is not set up
+    act(() => form().setAttachments(["pic-1"]));
+
+    expect(await submit(form, "make her smile")).toBe(false);
+    expect(createJob).not.toHaveBeenCalled();
+    expect(form().attachments).toEqual(["pic-1"]);
+  });
+
   it("uses the workflow on screen when the router fails or is not set up", async () => {
     const routePrompt = vi.spyOn(comfyApi, "routePrompt").mockRejectedValue(new Error("down"));
     const createJob = vi.spyOn(comfyApi, "createJob").mockResolvedValue(job);

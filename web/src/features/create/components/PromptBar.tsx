@@ -1,5 +1,7 @@
 import { type FormEvent, type KeyboardEvent, type ReactNode, useId } from "react";
 import { Icon } from "../../../components/Icon";
+import { AttachButton } from "./AttachButton";
+import { AttachedPictures } from "./AttachedPictures";
 
 interface PromptBarProps {
   prompt: string;
@@ -15,6 +17,9 @@ interface PromptBarProps {
   summary: string;
   /** Shown under the summary, e.g. a LoRA added by a trigger word. */
   notice?: ReactNode;
+  /** Reference pictures attached to the next Create, as stored image ids. */
+  attachedIds: string[];
+  onAttachedIdsChange: (ids: string[]) => void;
 }
 
 export function PromptBar({
@@ -28,6 +33,8 @@ export function PromptBar({
   submitting,
   summary,
   notice,
+  attachedIds,
+  onAttachedIdsChange,
 }: PromptBarProps) {
   const hintId = useId();
   // With a mouse, Enter sends; on touch it types a newline and the Create button sends.
@@ -61,6 +68,7 @@ export function PromptBar({
           onChange={(event) => onPromptChange(event.target.value)}
           onKeyDown={handleKeyDown}
         />
+        <AttachButton attachedIds={attachedIds} onAttachedIdsChange={onAttachedIdsChange} />
         <button
           type="button"
           className="icon-btn"
@@ -82,6 +90,7 @@ export function PromptBar({
           <Icon name="create" size={18} /> Create
         </button>
       </form>
+      <AttachedPictures attachedIds={attachedIds} onAttachedIdsChange={onAttachedIdsChange} />
       <p className="prompt-hint muted" id={hintId}>
         {summary}
       </p>

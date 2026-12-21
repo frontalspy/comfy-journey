@@ -57,6 +57,9 @@ interface CreateFormState {
   unpin: () => void;
   quickDraft: boolean;
   setQuickDraft: (quickDraft: boolean) => void;
+  /** Stored picture ids attached from the prompt bar; they go to whichever workflow is chosen. */
+  attachments: string[];
+  setAttachments: (ids: string[]) => void;
   /**
    * Per workflow, LoRAs the person removed since its prompt started, so a trigger word does not
    * add them back. Memory for this visit only (never saved); read and changed outside render.
@@ -72,6 +75,7 @@ export function CreateFormProvider({ children }: { children: ReactNode }) {
     () => readStored(KEY, validate) ?? { workflowId: null, values: {}, quickDraft: false },
   );
   const [pinned, setPinned] = useState(false);
+  const [attachments, setAttachments] = useState<string[]>([]);
   const [dismissedModifiers] = useState(() => new Map<string, Set<string>>());
 
   useEffect(() => {
@@ -121,11 +125,14 @@ export function CreateFormProvider({ children }: { children: ReactNode }) {
       unpin,
       quickDraft: form.quickDraft,
       setQuickDraft,
+      attachments,
+      setAttachments,
       dismissedModifiers,
     }),
     [
       form,
       pinned,
+      attachments,
       selectWorkflow,
       setValue,
       replaceValues,

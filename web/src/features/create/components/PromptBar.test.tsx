@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "../../../components/Toasts";
 import { PromptBar } from "./PromptBar";
 
 afterEach(() => {
@@ -12,17 +13,21 @@ function renderBar(finePointer: boolean) {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: finePointer, media: query }));
   const onSubmit = vi.fn();
   render(
-    <PromptBar
-      prompt="a fox"
-      placeholder=""
-      onPromptChange={() => {}}
-      onSubmit={onSubmit}
-      onOpenSettings={() => {}}
-      onOpenPrompts={() => {}}
-      blocker={undefined}
-      submitting={false}
-      summary=""
-    />,
+    <ToastProvider>
+      <PromptBar
+        prompt="a fox"
+        placeholder=""
+        onPromptChange={() => {}}
+        onSubmit={onSubmit}
+        onOpenSettings={() => {}}
+        onOpenPrompts={() => {}}
+        blocker={undefined}
+        submitting={false}
+        summary=""
+        attachedIds={[]}
+        onAttachedIdsChange={() => {}}
+      />
+    </ToastProvider>,
   );
   return { onSubmit, input: screen.getByLabelText("Prompt") };
 }

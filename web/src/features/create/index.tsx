@@ -68,6 +68,8 @@ export function CreateScreen() {
               submitting={form.submitting}
               summary={summary}
               notice={<TriggerNote added={triggers.added} onUndo={triggers.undo} />}
+              attachedIds={form.attachments}
+              onAttachedIdsChange={form.setAttachments}
             />
           )}
           <ModeSwitch

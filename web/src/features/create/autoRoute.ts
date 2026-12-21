@@ -1,4 +1,5 @@
 import type { PublicParam, PublicWorkflow, RoutePromptResponse } from "@comfy/shared";
+import { fillPictures } from "./attachments";
 import { carryValues, type FormValues } from "./formValues";
 import { draftPartner } from "./mediaMode";
 
@@ -55,6 +56,8 @@ export function applyRoute(input: {
   remembered: (workflowId: string) => unknown;
   quickDraft: boolean;
   dismissed: (workflowId: string) => ReadonlySet<string> | undefined;
+  /** Pictures attached in the prompt bar, placed into the routed workflow's picture slots. */
+  attachments?: readonly string[];
 }): RoutedForm | undefined {
   const target = routedWorkflow(input.route, input.workflows, input.quickDraft);
   if (!target?.available) return undefined;
@@ -62,13 +65,16 @@ export function applyRoute(input: {
     target.id === input.current.id
       ? input.currentValues
       : carryValues(input.current, input.currentValues, target, input.remembered(target.id));
+  const withLoras = withSuggestedModifiers(
+    target,
+    carried,
+    input.route.modifierIds,
+    input.dismissed(target.id),
+  );
   return {
     workflow: target,
-    values: withSuggestedModifiers(
-      target,
-      carried,
-      input.route.modifierIds,
-      input.dismissed(target.id),
-    ),
+    values: input.attachments?.length
+      ? fillPictures(target, withLoras, input.attachments)
+      : withLoras,
   };
 }

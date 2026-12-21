@@ -2,11 +2,13 @@ import type { PublicWorkflow } from "@comfy/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { comfyApi } from "../../../api/comfyApi";
+import { useToast } from "../../../components/Toasts";
 import { readStored, writeStored } from "../../../storage";
 import { useSystem } from "../../activity/hooks/useSystem";
 import { useCreateJob } from "../../jobs/hooks/useJobMutations";
 import { useNsfwVisible } from "../../settings/hooks/useSettings";
 import { useVisibleWorkflows } from "../../workflows/hooks/useWorkflows";
+import { fillPictures, pictureCapacity } from "../attachments";
 import { applyRoute, type RoutedForm } from "../autoRoute";
 import {
   carryValues,
@@ -43,6 +45,9 @@ export interface CreateForm {
   /** Whether Auto uses quick-draft workflows; changing it also moves the form to the partner. */
   quickDraft: boolean;
   setQuickDraft: (quickDraft: boolean) => void;
+  /** Pictures attached from the prompt bar; Auto routes to a workflow that can use them. */
+  attachments: string[];
+  setAttachments: (ids: string[]) => void;
   setValue: (paramId: string, value: unknown) => void;
   /** Starts a job with the current values. Resolves true when the server accepted it. */
   submit: () => Promise<boolean>;
@@ -59,6 +64,8 @@ export function useCreateForm(): CreateForm {
   const nsfwVisible = useNsfwVisible();
   // The router needs the language model, which the server reports as "prompt help".
   const routerReady = useSystem().data?.promptEnhance === true;
+  const { notify } = useToast();
+  const attached = state.attachments;
 
   const workflow = useMemo(() => {
     const usable = workflows.filter((candidate) => candidate.available);
@@ -80,9 +87,18 @@ export function useCreateForm(): CreateForm {
     [workflow, state],
   );
 
+  /** The selected workflow's values with the attached pictures placed, when it can take them. */
+  const withAttachments = useCallback(
+    (target: PublicWorkflow, targetValues: FormValues): FormValues =>
+      attached.length > 0 && pictureCapacity(target) >= attached.length
+        ? fillPictures(target, targetValues, attached)
+        : targetValues,
+    [attached],
+  );
+
   const blocker = workflow
     ? workflow.available
-      ? missingRequirement(workflow, values)
+      ? missingRequirement(workflow, withAttachments(workflow, values))
       : (workflow.unavailableReason ?? "This workflow is not available.")
     : "No workflow is available.";
 
@@ -91,7 +107,7 @@ export function useCreateForm(): CreateForm {
     async (current: PublicWorkflow, currentValues: FormValues): Promise<RoutedForm | undefined> => {
       const prompt = promptText(current, currentValues).trim();
       if (!prompt) return undefined;
-      const body = { prompt, mode: modeOfKind(current.kind), imageCount: 0 };
+      const body = { prompt, mode: modeOfKind(current.kind), imageCount: attached.length };
       const timeout = new Promise<undefined>((resolve) => setTimeout(resolve, ROUTE_WAIT_MS));
       const route = await Promise.race([
         queryClient.fetchQuery({
@@ -110,18 +126,26 @@ export function useCreateForm(): CreateForm {
         remembered: state.rememberedValues,
         quickDraft: state.quickDraft,
         dismissed: (workflowId) => state.dismissedModifiers.get(workflowId),
+        attachments: attached,
       });
     },
-    [queryClient, nsfwVisible, workflows, state],
+    [queryClient, nsfwVisible, workflows, state, attached],
   );
 
   const submit = useCallback(async (): Promise<boolean> => {
     if (!workflow || blocker) return false;
     // Auto: unless the person picked this workflow (Edit, a preset), let the router choose.
-    let chosen: RoutedForm = { workflow, values };
+    let chosen: RoutedForm = { workflow, values: withAttachments(workflow, values) };
     if (!state.pinned && routerReady && splitParams(workflow).prompt) {
       const routed = await routeFor(workflow, values);
       if (routed && !missingRequirement(routed.workflow, routed.values)) chosen = routed;
+    }
+    if (pictureCapacity(chosen.workflow) < attached.length) {
+      notify(
+        `${chosen.workflow.name} cannot use ${attached.length === 1 ? "that picture" : "those pictures"}. Remove ${attached.length === 1 ? "it" : "them"}, or turn on prompt help so a workflow that takes pictures can be chosen.`,
+        "error",
+      );
+      return false;
     }
     const prompt = promptText(chosen.workflow, chosen.values);
     try {
@@ -142,11 +166,23 @@ export function useCreateForm(): CreateForm {
       const promptId = splitParams(chosen.workflow).prompt?.id;
       if (promptId) state.setValue(chosen.workflow.id, promptId, "");
       state.unpin();
+      state.setAttachments([]);
       return true;
     } catch {
       return false; // useCreateJob already told the user.
     }
-  }, [workflow, blocker, values, createJob, state, routerReady, routeFor]);
+  }, [
+    workflow,
+    blocker,
+    values,
+    createJob,
+    state,
+    routerReady,
+    routeFor,
+    withAttachments,
+    attached,
+    notify,
+  ]);
 
   /** Switches workflow, bringing the prompt and any shared settings along. */
   function selectWorkflow(workflowId: string): void {
@@ -190,6 +226,8 @@ export function useCreateForm(): CreateForm {
     selectWorkflow,
     quickDraft: state.quickDraft,
     setQuickDraft,
+    attachments: state.attachments,
+    setAttachments: state.setAttachments,
     setValue,
     submit,
     applyPreset: applyStylePreset,
