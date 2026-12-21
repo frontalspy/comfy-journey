@@ -4,6 +4,7 @@ import { carryValues, type FormValues, promptText } from "./formValues";
 import { draftPartner } from "./mediaMode";
 import {
   balancedStrengths,
+  type ChosenModifier,
   chosenModifiers,
   modifiersParam,
   triggeredModifiers,
@@ -33,7 +34,7 @@ export function routedWorkflow(
 function withModifiers(
   workflow: PublicWorkflow,
   values: FormValues,
-  ids: readonly string[],
+  suggested: readonly ChosenModifier[],
   dismissed: ReadonlySet<string> | undefined,
 ): FormValues {
   const param = modifiersParam(workflow);
@@ -47,11 +48,11 @@ function withModifiers(
       dismissed: dismissed ?? new Set(),
     }),
   );
-  for (const id of ids) {
+  for (const { id, strength } of suggested) {
     const known = param.choices.some((choice) => choice.value === id);
     if (!known || dismissed?.has(id) || next.some((entry) => entry.id === id)) continue;
     if (next.length >= param.maxCount) break;
-    next.push({ id, strength: param.strength.default });
+    next.push({ id, strength });
   }
   return { ...values, [param.id]: balancedStrengths(param, next) };
 }
@@ -81,7 +82,7 @@ export function applyRoute(input: {
   const withLoras = withModifiers(
     target,
     carried,
-    input.route.modifierIds,
+    input.route.modifiers,
     input.dismissed(target.id),
   );
   return {

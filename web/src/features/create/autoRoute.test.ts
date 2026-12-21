@@ -29,9 +29,12 @@ const alpha = make("alpha");
 const beta = make("beta");
 const alphaDraft = make("alpha-draft", { draftOf: "alpha" });
 const workflows = [beta, alpha, alphaDraft];
-const route = (workflowId: string, modifierIds: string[] = []) => ({
+/** A route answer; each suggested id comes with the workflow's default strength unless given. */
+const route = (workflowId: string, ids: (string | [string, number])[] = []) => ({
   workflowId,
-  modifierIds,
+  modifiers: ids.map((entry) =>
+    typeof entry === "string" ? { id: entry, strength: 0.8 } : { id: entry[0], strength: entry[1] },
+  ),
   source: "model" as const,
 });
 
@@ -109,6 +112,32 @@ describe("applyRoute", () => {
       { id: "c", strength: 0.45 },
       { id: "a", strength: 0.45 },
       { id: "b", strength: 0.45 },
+    ]);
+  });
+
+  it("uses each LoRA's recommended strength, eased by how many are on", () => {
+    const own = make("delta", {
+      params: [
+        ...exampleWorkflow.params,
+        {
+          ...loras,
+          choices: [
+            { value: "a", label: "A", strength: 0.6 },
+            { value: "b", label: "B" },
+            { value: "c", label: "C" },
+          ],
+        },
+      ],
+    });
+    const result = applyRoute({
+      ...base,
+      workflows: [beta, own],
+      route: route("delta", [["a", 0.6], "b"]),
+    });
+    // a: 0.6 / sqrt(2) = 0.42 -> 0.4; b: the workflow default 0.8 / sqrt(2) = 0.57 -> 0.55.
+    expect(result?.values.loras).toEqual([
+      { id: "a", strength: 0.4 },
+      { id: "b", strength: 0.55 },
     ]);
   });
 

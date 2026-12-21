@@ -7,6 +7,7 @@ import {
   containsTrigger,
   modifierLabels,
   modifiersParam,
+  recommendedStrength,
   triggeredModifiers,
 } from "./triggerWords";
 
@@ -22,6 +23,35 @@ const added = (
   triggeredModifiers({ prompt, param: menu, chosen, dismissed: new Set(dismissed) }).map(
     (entry) => entry.id,
   );
+
+describe("recommendedStrength", () => {
+  it("is the LoRA's own strength kept within the range, else the workflow's default", () => {
+    const menu = {
+      ...param,
+      strength: { min: 0, max: 1.5, step: 0.05, default: 0.8 },
+      choices: [
+        { value: "own", label: "Own", strength: 0.6 },
+        { value: "high", label: "High", strength: 3.6 },
+        { value: "none", label: "None" },
+      ],
+    };
+    expect(recommendedStrength(menu, "own")).toBe(0.6);
+    expect(recommendedStrength(menu, "high")).toBe(1.5);
+    expect(recommendedStrength(menu, "none")).toBe(0.8);
+    expect(recommendedStrength(menu, "unknown")).toBe(0.8);
+  });
+
+  it("is what a trigger word adds the LoRA at", () => {
+    const menu = {
+      ...param,
+      strength: { min: 0, max: 1.5, step: 0.05, default: 0.8 },
+      choices: [{ value: "own", label: "Own", strength: 0.6, triggerWords: ["gleam"] }],
+    };
+    expect(
+      triggeredModifiers({ prompt: "a gleam", param: menu, chosen: [], dismissed: new Set() }),
+    ).toEqual([{ id: "own", strength: 0.6 }]);
+  });
+});
 
 describe("balancedStrengths", () => {
   const base = param.strength.default;

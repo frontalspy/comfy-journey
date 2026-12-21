@@ -1,6 +1,7 @@
 import type { PublicParam } from "@comfy/shared";
 import { useId } from "react";
 import { Icon } from "../../../../components/Icon";
+import { recommendedStrength } from "../../triggerWords";
 
 type ModifiersDefinition = Extract<PublicParam, { type: "modifiers" }>;
 interface Chosen {
@@ -80,7 +81,10 @@ export function ModifiersParam({ param, value, onChange }: ModifiersParamProps) 
               type="button"
               className="chip"
               onClick={() =>
-                onChange([...chosen, { id: choice.value, strength: param.strength.default }])
+                onChange([
+                  ...chosen,
+                  { id: choice.value, strength: recommendedStrength(param, choice.value) },
+                ])
               }
             >
               <Icon name="plus" size={14} /> {choice.label}

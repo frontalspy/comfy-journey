@@ -91,7 +91,7 @@ describe("prompt history", () => {
 
 describe("Auto routing on Create", () => {
   const other: PublicWorkflow = { ...exampleWorkflow, id: "other", name: "Other" };
-  const route = (workflowId: string) => ({ workflowId, modifierIds: [], source: "model" as const });
+  const route = (workflowId: string) => ({ workflowId, modifiers: [], source: "model" as const });
 
   it("submits to the workflow the router chose, carrying the prompt, and shows it afterwards", async () => {
     const routePrompt = vi.spyOn(comfyApi, "routePrompt").mockResolvedValue(route("other"));

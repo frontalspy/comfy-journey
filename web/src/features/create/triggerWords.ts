@@ -62,25 +62,33 @@ export function triggeredModifiers({
     .filter((choice) => !present.has(choice.value) && !dismissed.has(choice.value))
     .filter((choice) => (choice.triggerWords ?? []).some((word) => containsTrigger(prompt, word)))
     .slice(0, room)
-    .map((choice) => ({ id: choice.value, strength: param.strength.default }));
+    .map((choice) => ({ id: choice.value, strength: recommendedStrength(param, choice.value) }));
+}
+
+/** The strength a LoRA works best at (its own, else the workflow's default), within the range. */
+export function recommendedStrength(param: ModifiersDefinition, id: string): number {
+  const { min, max, default: base } = param.strength;
+  const wanted = param.choices.find((choice) => choice.value === id)?.strength ?? base;
+  return Math.min(max, Math.max(min, wanted));
 }
 
 /**
- * Several LoRAs at full strength over-cook a picture, so while more than one is on, those still at
- * the default strength are lowered to default / sqrt(count), in whole steps and never below the
- * minimum. A strength the person set (anything not at the default) is left alone.
+ * Several LoRAs at full strength over-cook a picture, so while more than one is on, each one still
+ * at its recommended strength is lowered to that / sqrt(count), in whole steps and never below the
+ * minimum. A strength the person set (anything else) is left alone.
  */
 export function balancedStrengths(
   param: ModifiersDefinition,
   chosen: readonly ChosenModifier[],
 ): ChosenModifier[] {
-  const { default: base, min, step } = param.strength;
-  const scaled = Math.max(
-    min,
-    Math.round(base / Math.sqrt(Math.max(1, chosen.length)) / step) * step,
-  );
-  const rounded = Number(scaled.toFixed(4));
-  return chosen.map((entry) => (entry.strength === base ? { ...entry, strength: rounded } : entry));
+  const { min, step } = param.strength;
+  const shrink = 1 / Math.sqrt(Math.max(1, chosen.length));
+  return chosen.map((entry) => {
+    const recommended = recommendedStrength(param, entry.id);
+    if (entry.strength !== recommended) return entry;
+    const scaled = Math.max(min, Math.round((recommended * shrink) / step) * step);
+    return { ...entry, strength: Number(scaled.toFixed(4)) };
+  });
 }
 
 /** Display names of the LoRAs that are on, in order; unknown ids are skipped. */
