@@ -110,13 +110,12 @@ settings sheet shows them as a hint, and **typing one in the prompt adds the LoR
 at `strength.default`, about half a second after typing pauses. Matching ignores case and needs the
 whole word or phrase (`vivid` does not match "vividly"); words under 3 characters never
 match. It only adds: it respects `maxCount`, never changes a LoRA already on, and a LoRA the person
-removes (or undoes from the note under the prompt bar) stays off until the prompt is cleared, sent
+removes in the settings sheet stays off until the prompt is cleared, sent
 or replaced. Leave `triggerWords` out for a LoRA that should only be picked by hand.
 
-When a language model is configured (`LLM_URL`), the LoRA section also has **Suggest LoRAs**: the
-model sees each visible choice's `value`, `label`, `description` and `triggerWords` (never `file`)
-and its picks are offered as chips; nothing is added until the person taps one. A good
-`description` makes those suggestions better.
+When a language model is configured (`LLM_URL`), pressing Create also lets it add LoRAs that fit the
+prompt, on top of the workflow's defaults: it sees each visible choice's `value`, `label`,
+`description` and `triggerWords` (never `file`). A good `description` makes those picks better.
 
 ## Video
 

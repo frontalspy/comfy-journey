@@ -16,11 +16,8 @@ import {
   type RoutePromptRequest,
   type RoutePromptResponse,
   routePromptResponseSchema,
-  type SuggestModifiersRequest,
-  type SuggestModifiersResponse,
   type SystemStatus,
   settingsSchema,
-  suggestModifiersResponseSchema,
   systemStatusSchema,
   type UpdateImageRequest,
   type Viewer,
@@ -64,11 +61,6 @@ export const comfyApi = {
     }),
   routePrompt: (body: RoutePromptRequest): Promise<RoutePromptResponse> =>
     requestJson("/api/prompt/route", routePromptResponseSchema, {
-      method: "POST",
-      ...jsonBody(body),
-    }),
-  suggestModifiers: (body: SuggestModifiersRequest): Promise<SuggestModifiersResponse> =>
-    requestJson("/api/prompt/suggest-modifiers", suggestModifiersResponseSchema, {
       method: "POST",
       ...jsonBody(body),
     }),

@@ -9,12 +9,10 @@ import { ModeSwitch } from "./components/ModeSwitch";
 import { PromptBar } from "./components/PromptBar";
 import { PromptsSheet } from "./components/PromptsSheet";
 import { SettingsDialog } from "./components/SettingsDialog";
-import { TriggerNote } from "./components/TriggerNote";
 import { type FormValues, promptText, splitParams } from "./formValues";
 import { useCreateForm } from "./hooks/useCreateForm";
 import { useTriggerWords } from "./hooks/useTriggerWords";
 import { modeOfKind } from "./mediaMode";
-import { modifierLabels, modifiersParam } from "./triggerWords";
 
 /** Create: the prompt bar pinned on top, the result feed below. */
 export function CreateScreen() {
@@ -67,7 +65,6 @@ export function CreateScreen() {
               blocker={form.blocker}
               submitting={form.submitting}
               summary={summary}
-              notice={<TriggerNote added={triggers.added} onUndo={triggers.undo} />}
               attachedIds={form.attachments}
               onAttachedIdsChange={form.setAttachments}
             />
@@ -91,8 +88,6 @@ export function CreateScreen() {
             values={form.values}
             onChange={triggers.setSetting}
             hiddenParamId={imageParam?.id}
-            prompt={promptText(workflow, form.values)}
-            suggestAvailable={enhanceAvailable}
           />
           <PromptsSheet
             open={promptsOpen}
@@ -114,14 +109,11 @@ export function CreateScreen() {
 
 function summaryLine(workflow: PublicWorkflow | undefined, values: FormValues): string {
   const { width, height, batch, megapixels } = values;
-  const param = modifiersParam(workflow);
-  const loras = modifierLabels(param, param ? values[param.id] : undefined);
   return [
     workflow?.name,
     typeof width === "number" && typeof height === "number" ? `${width} × ${height}` : "",
     typeof batch === "number" && batch > 1 ? `${batch} images` : "",
     typeof megapixels === "number" ? `${megapixels} megapixels` : "",
-    loras.length > 0 ? `+ ${loras.join(", ")}` : "",
   ]
     .filter(Boolean)
     .join(" · ");

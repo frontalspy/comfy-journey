@@ -49,9 +49,8 @@ never talks to the model.
 | `LLM_MODEL`   | unset   | Required when `LLM_URL` is set: the model name the API expects.                             |
 | `LLM_API_KEY` | unset   | Sent as `Authorization: Bearer <key>`. Server-side only; never sent to a browser or logged. |
 
-The same model powers **Suggest LoRAs** in the settings sheet (see
-[workflows](workflows.md#lora-choices-and-trigger-words)) and the automatic choice of workflow when
-Create is pressed (see [workflows](workflows.md#automatic-choice-and-quick-drafts)).
+The same model powers the automatic choice of workflow, and the LoRAs added with it, when Create is
+pressed (see [workflows](workflows.md#automatic-choice-and-quick-drafts)).
 
 Each person may make 10 such requests a minute (rewrites and suggestions together), and one that
 takes longer than 60 seconds is abandoned. Choosing a workflow has its own limit of 30 a minute and
