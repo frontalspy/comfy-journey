@@ -12,6 +12,7 @@ import { OwnerRateLimiter } from "./jobs/rateLimiter.js";
 import { recoverInterruptedJobs } from "./jobs/recovery.js";
 import { JobWorker } from "./jobs/worker.js";
 import { LIMITS } from "./limits.js";
+import { unloadModel } from "./prompt/llm.js";
 import { createMediaBackend } from "./storage/createMediaBackend.js";
 import type { MediaBackend } from "./storage/mediaBackend.js";
 import { MediaStore } from "./storage/mediaStore.js";
@@ -82,6 +83,7 @@ export async function createAppServices(
     options.comfy ??
     createComfyClient({ baseUrl: config.comfyUrl, cleanupToken: config.comfyCleanupToken });
   const store = new MediaStore(options.media ?? createMediaBackend(config), log);
+  const { llm } = config;
   const ctx: JobContext = {
     db: handle.db,
     comfy,
@@ -92,6 +94,7 @@ export async function createAppServices(
     now,
     delay: options.delay ?? realDelay,
     retryDelaysMs: options.retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS,
+    releaseHelperModel: llm ? () => unloadModel(llm, log) : undefined,
     log,
   };
   const worker = new JobWorker(ctx, options.pollIntervalMs);

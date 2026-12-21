@@ -18,5 +18,7 @@ export interface JobContext {
   delay(ms: number, signal?: AbortSignal): Promise<void>;
   /** Waits between retries after a transient failure; the last entry repeats for outages. */
   retryDelaysMs: readonly number[];
+  /** Frees the VRAM a helper model (the prompt router) holds, just before a job uses the GPU. */
+  releaseHelperModel?: () => Promise<void>;
   log: Pick<Console, "warn" | "error">;
 }

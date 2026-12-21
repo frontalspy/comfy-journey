@@ -176,6 +176,16 @@ describe("GPU lease and memory", () => {
     expect(await h.gate.status()).toEqual([]);
   });
 
+  it("hands the helper model's VRAM back once, before the job uses ComfyUI", async () => {
+    const h = await setup();
+    const events: string[] = [];
+    h.services.ctx.releaseHelperModel = async () => {
+      events.push(`unload after ${h.comfy.submitted.length} submitted`);
+    };
+    await runToDone(asUser(h, ALICE));
+    expect(events).toEqual(["unload after 0 submitted"]);
+  });
+
   it("releases the lease when the run fails", async () => {
     const h = await setup();
     const alice = asUser(h, ALICE);

@@ -54,8 +54,14 @@ pressed (see [workflows](workflows.md#automatic-choice-and-quick-drafts)).
 
 Each person may make 10 such requests a minute (rewrites and suggestions together), and one that
 takes longer than 60 seconds is abandoned. Choosing a workflow has its own limit of 30 a minute and
-gives up after 5 seconds, using the mode's default workflow instead. Saved prompts, prompt history and style presets are kept in the browser, not on the
-server.
+gives up after 15 seconds, using the mode's default workflow instead.
+
+The language model and ComfyUI share the GPU, so before each job runs the server asks the model
+server to unload the model (`POST ${LLM_URL}/unload`, as Unsloth Studio provides). It is best
+effort: a server without that route, or a model that is busy, is simply left alone, and the next
+request loads the model again, which takes several seconds.
+
+Saved prompts, prompt history and style presets are kept in the browser, not on the server.
 
 ## Authentication
 

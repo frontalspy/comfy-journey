@@ -147,6 +147,8 @@ export async function processJob(
   try {
     if (active.cancelRequested) return { type: "cancelled" };
     if (!(await isReachable(ctx))) return { type: "requeue", reason: "offline" };
+    // The router model shares the card with ComfyUI; hand the VRAM back before the job needs it.
+    await ctx.releaseHelperModel?.();
     touchedComfy = true;
     return await runOnGpu(ctx, job, loaded.loaded, active, staged);
   } catch (err) {

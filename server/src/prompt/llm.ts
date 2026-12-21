@@ -95,6 +95,31 @@ export async function chatCompletion(
   return parsed.data.choices[0]?.message.content ?? "";
 }
 
+const UNLOAD_TIMEOUT_MS = 5_000;
+
+/**
+ * Asks the model server to unload the model so ComfyUI gets the VRAM (Unsloth's POST /unload; any
+ * other server answers 404 and nothing happens). Best effort: it never throws, a model that is
+ * busy (409), not loaded or an unsupported server is not worth a log line, and the next request
+ * simply loads the model again.
+ */
+export async function unloadModel(llm: LlmConfig, log: Pick<Console, "warn">): Promise<void> {
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (llm.apiKey) headers.authorization = `Bearer ${llm.apiKey}`;
+  try {
+    const res = await fetch(`${llm.url}/unload`, {
+      method: "POST",
+      headers,
+      signal: AbortSignal.timeout(UNLOAD_TIMEOUT_MS),
+      body: JSON.stringify({ model_path: llm.model }),
+    });
+    await res.body?.cancel();
+    if (res.status >= 500) log.warn(`[llm] could not unload the model (HTTP ${res.status})`);
+  } catch {
+    // The model server is off or slow: nothing to free.
+  }
+}
+
 /** Drops a reasoning model's thinking. */
 export function withoutThinking(text: string): string {
   return text.replace(/<think>[\s\S]*?<\/think>/g, "");
