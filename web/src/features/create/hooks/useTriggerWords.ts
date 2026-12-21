@@ -2,7 +2,12 @@ import type { PublicWorkflow } from "@comfy/shared";
 import { useEffect, useRef, useState } from "react";
 import { useDebouncedValue } from "../../../hooks/useDebouncedValue";
 import { type FormValues, promptText, splitParams } from "../formValues";
-import { chosenModifiers, modifiersParam, triggeredModifiers } from "../triggerWords";
+import {
+  balancedStrengths,
+  chosenModifiers,
+  modifiersParam,
+  triggeredModifiers,
+} from "../triggerWords";
 import { useCreateFormState } from "./CreateFormProvider";
 
 const TYPING_PAUSE_MS = 500;
@@ -80,7 +85,7 @@ export function useTriggerWords({ workflow, values, setValue }: TriggerWordsOpti
       dismissed: dismissedModifiers.get(id) ?? new Set(),
     });
     if (additions.length === 0) return;
-    setValue(param.id, [...chosen, ...additions]);
+    setValue(param.id, balancedStrengths(param, [...chosen, ...additions]));
     setShown((current) => ({ ...current, added: additions.map((entry) => entry.id) }));
   }, [typed, dismissedModifiers]);
 

@@ -65,6 +65,24 @@ export function triggeredModifiers({
     .map((choice) => ({ id: choice.value, strength: param.strength.default }));
 }
 
+/**
+ * Several LoRAs at full strength over-cook a picture, so while more than one is on, those still at
+ * the default strength are lowered to default / sqrt(count), in whole steps and never below the
+ * minimum. A strength the person set (anything not at the default) is left alone.
+ */
+export function balancedStrengths(
+  param: ModifiersDefinition,
+  chosen: readonly ChosenModifier[],
+): ChosenModifier[] {
+  const { default: base, min, step } = param.strength;
+  const scaled = Math.max(
+    min,
+    Math.round(base / Math.sqrt(Math.max(1, chosen.length)) / step) * step,
+  );
+  const rounded = Number(scaled.toFixed(4));
+  return chosen.map((entry) => (entry.strength === base ? { ...entry, strength: rounded } : entry));
+}
+
 /** Display names of the LoRAs that are on, in order; unknown ids are skipped. */
 export function modifierLabels(param: ModifiersDefinition | undefined, value: unknown): string[] {
   if (!param) return [];

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { loraWorkflow } from "../../test/fixtures";
 import { withoutNsfwChoices } from "../workflows/nsfwChoices";
 import {
+  balancedStrengths,
   type ChosenModifier,
   containsTrigger,
   modifierLabels,
@@ -21,6 +22,34 @@ const added = (
   triggeredModifiers({ prompt, param: menu, chosen, dismissed: new Set(dismissed) }).map(
     (entry) => entry.id,
   );
+
+describe("balancedStrengths", () => {
+  const base = param.strength.default;
+  const at = (strength: number, id = "x"): ChosenModifier => ({ id, strength });
+
+  it("leaves a single LoRA alone", () => {
+    expect(balancedStrengths(param, [at(base)])).toEqual([at(base)]);
+  });
+
+  it("lowers LoRAs at the default strength as more are on, in whole steps", () => {
+    const four = balancedStrengths(param, [
+      at(base, "a"),
+      at(base, "b"),
+      at(base, "c"),
+      at(base, "d"),
+    ]);
+    const step = param.strength.step;
+    for (const entry of four) {
+      expect(entry.strength).toBeCloseTo(Math.round(base / 2 / step) * step, 4);
+    }
+  });
+
+  it("keeps a strength the person set", () => {
+    const result = balancedStrengths(param, [at(base, "a"), at(0.3, "b")]);
+    expect(result[1]).toEqual(at(0.3, "b"));
+    expect(result[0]?.strength).toBeLessThan(base);
+  });
+});
 
 describe("containsTrigger", () => {
   it("matches whole words in any case, next to punctuation", () => {

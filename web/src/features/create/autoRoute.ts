@@ -1,9 +1,13 @@
-import type { PublicParam, PublicWorkflow, RoutePromptResponse } from "@comfy/shared";
+import type { PublicWorkflow, RoutePromptResponse } from "@comfy/shared";
 import { fillPictures } from "./attachments";
-import { carryValues, type FormValues } from "./formValues";
+import { carryValues, type FormValues, promptText } from "./formValues";
 import { draftPartner } from "./mediaMode";
-
-type ModifiersParam = Extract<PublicParam, { type: "modifiers" }>;
+import {
+  balancedStrengths,
+  chosenModifiers,
+  modifiersParam,
+  triggeredModifiers,
+} from "./triggerWords";
 
 export interface RoutedForm {
   workflow: PublicWorkflow;
@@ -21,26 +25,35 @@ export function routedWorkflow(
   return (quickDraft ? draftPartner(workflows, full) : undefined) ?? full;
 }
 
-/** Adds the suggested LoRAs to the ones already chosen, never past the limit or a dismissed one. */
-function withSuggestedModifiers(
+/**
+ * The LoRAs for the routed workflow: those already chosen, then any whose trigger words are in the
+ * prompt (the person's own words come first), then the model's suggestions, never past the limit or
+ * a dismissed one. Strengths are lowered when several are on.
+ */
+function withModifiers(
   workflow: PublicWorkflow,
   values: FormValues,
   ids: readonly string[],
   dismissed: ReadonlySet<string> | undefined,
 ): FormValues {
-  const param = workflow.params.find((p): p is ModifiersParam => p.type === "modifiers");
+  const param = modifiersParam(workflow);
   if (!param) return values;
-  const chosen = Array.isArray(values[param.id])
-    ? (values[param.id] as { id: string; strength: number }[])
-    : [];
-  const next = [...chosen];
+  const next = [...chosenModifiers(values[param.id])];
+  next.push(
+    ...triggeredModifiers({
+      prompt: promptText(workflow, values),
+      param,
+      chosen: next,
+      dismissed: dismissed ?? new Set(),
+    }),
+  );
   for (const id of ids) {
     const known = param.choices.some((choice) => choice.value === id);
     if (!known || dismissed?.has(id) || next.some((entry) => entry.id === id)) continue;
     if (next.length >= param.maxCount) break;
     next.push({ id, strength: param.strength.default });
   }
-  return { ...values, [param.id]: next };
+  return { ...values, [param.id]: balancedStrengths(param, next) };
 }
 
 /**
@@ -65,7 +78,7 @@ export function applyRoute(input: {
     target.id === input.current.id
       ? input.currentValues
       : carryValues(input.current, input.currentValues, target, input.remembered(target.id));
-  const withLoras = withSuggestedModifiers(
+  const withLoras = withModifiers(
     target,
     carried,
     input.route.modifierIds,

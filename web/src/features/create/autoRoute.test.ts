@@ -64,8 +64,8 @@ describe("applyRoute", () => {
     expect(result?.values.prompt).toBe("a fox");
     expect(result?.values.seed).not.toBe(7);
     expect(result?.values.loras).toEqual([
-      { id: "a", strength: 0.8 },
-      { id: "b", strength: 0.8 },
+      { id: "a", strength: 0.55 },
+      { id: "b", strength: 0.55 },
     ]);
   });
 
@@ -79,7 +79,36 @@ describe("applyRoute", () => {
     });
     expect(result?.values.loras).toEqual([
       { id: "c", strength: 1 },
-      { id: "b", strength: 0.8 },
+      { id: "b", strength: 0.55 },
+    ]);
+  });
+
+  it("gives the prompt's own trigger words the slots before the model's picks, and eases strengths", () => {
+    const withTriggers = make("gamma", {
+      params: [
+        ...exampleWorkflow.params,
+        {
+          ...loras,
+          maxCount: 3,
+          choices: [
+            { value: "a", label: "A" },
+            { value: "b", label: "B" },
+            { value: "c", label: "C", triggerWords: ["large breasts"] },
+          ],
+        },
+      ],
+    });
+    const result = applyRoute({
+      ...base,
+      workflows: [beta, withTriggers],
+      currentValues: { prompt: "a woman with large breasts" },
+      route: route("gamma", ["a", "b"]),
+    });
+    // The trigger word's LoRA comes first; the model's picks fill what is left (3 slots).
+    expect(result?.values.loras).toEqual([
+      { id: "c", strength: 0.45 },
+      { id: "a", strength: 0.45 },
+      { id: "b", strength: 0.45 },
     ]);
   });
 

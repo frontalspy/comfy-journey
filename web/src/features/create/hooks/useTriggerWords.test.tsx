@@ -127,7 +127,7 @@ describe("trigger-word LoRAs", () => {
     expect(on()).toEqual(["beta", "alpha"]);
     expect(latest.values?.modifiers).toEqual([
       { id: "beta", strength: 0.3 },
-      { id: "alpha", strength: 0.8 },
+      { id: "alpha", strength: 0.55 },
     ]);
   });
 });
