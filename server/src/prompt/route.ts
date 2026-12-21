@@ -152,6 +152,11 @@ export async function routeWorkflow(
   try {
     let chosen = await pick(candidates);
     if (chosen?.nsfw && !hasExplicitTerm(prompt)) chosen = await pick(safe);
+    // The model reads "realistic portrait" over "sexy"; an explicit word moves a pick to its NSFW twin.
+    const twin = chosen?.nsfwVariant;
+    if (chosen && !chosen.nsfw && twin && hasExplicitTerm(prompt)) {
+      chosen = candidates.find((m) => m.id === twin) ?? chosen;
+    }
     return chosen
       ? { manifest: chosen, source: "model" }
       : { manifest: fallback, source: "fallback", reason: "the answer named no usable workflow" };

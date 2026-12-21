@@ -41,6 +41,11 @@ person only chooses Images or Videos. Three optional manifest fields take part:
   its own; the **Quick draft** switch makes Auto use it instead of the full one. A full workflow and
   its draft should offer the same LoRA ids (the server logs a warning when they differ).
 
+- `"nsfwVariant": "photorealistic-v2"`: the NSFW counterpart. When the model picks this workflow and
+  the prompt contains an explicit word (the list is in `server/src/prompt/explicitTerms.ts`), the
+  counterpart is used instead. Set it only where the look matches, so an anime prompt is never
+  sent to a photographic workflow.
+
 An NSFW workflow is offered only to someone who has switched NSFW on, and the model's pick of one
 stands only if the prompt contains an explicit term. Pictures attached next to the prompt narrow the
 choice to workflows that take that many pictures. Edit, Full quality, a style preset or Reuse

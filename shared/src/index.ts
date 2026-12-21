@@ -204,6 +204,11 @@ export const workflowManifestSchema = z.object({
   /** The workflow the router falls back to for its mode when the model is slow or unsure. */
   routeDefault: z.boolean().default(false),
   /**
+   * The NSFW counterpart of this workflow. When the router picks this one and the prompt contains
+   * an explicit word, it uses the counterpart instead (only if NSFW is switched on).
+   */
+  nsfwVariant: workflowIdSchema.optional(),
+  /**
    * Keep the temporary preview files nodes such as PreviewImage produce. Set false for a workflow
    * that saves its final image: only the saved files are returned (previews are still the
    * fallback when the workflow saved nothing).

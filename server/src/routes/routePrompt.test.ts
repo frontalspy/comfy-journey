@@ -13,7 +13,12 @@ async function addRoutableWorkflows(h: Harness): Promise<void> {
   const root = h.services.config.workflowsDir;
   const source = JSON.parse(fs.readFileSync(path.join(FIXTURE, "manifest.json"), "utf8"));
   const variants = [
-    { id: "route-general", useWhen: "all-round images", routeDefault: true },
+    {
+      id: "route-general",
+      useWhen: "all-round images",
+      routeDefault: true,
+      nsfwVariant: "route-spicy",
+    },
     { id: "route-anime", useWhen: "anime and manga looks" },
     { id: "route-spicy", useWhen: "explicit photographs", nsfw: true },
   ];
@@ -119,6 +124,20 @@ describe("POST /api/prompt/route", () => {
     const ordinary = await route(without.alice, "a woman in a bikini on a beach, photo");
     expect(ordinary.body).toMatchObject({ workflowId: "route-general", source: "fallback" });
     expect(without.fake.calls).toHaveLength(2); // asked again without the NSFW workflow
+  });
+
+  it("moves a pick to its NSFW twin when the prompt has an explicit word and NSFW is on", async () => {
+    const on = await setup(pick("route-general"), { nsfwVisible: true });
+    const sexy = await route(on.alice, "a sexy warlock, photo");
+    expect(sexy.body).toMatchObject({ workflowId: "route-spicy", source: "model" });
+    const plain = await route(on.alice, "a woman in a bikini on a beach, photo");
+    expect(plain.body).toMatchObject({ workflowId: "route-general", source: "model" });
+    await harness?.close();
+    await upstream?.close();
+
+    const off = await setup(pick("route-general"));
+    const hidden = await route(off.alice, "a sexy warlock, photo");
+    expect(hidden.body).toMatchObject({ workflowId: "route-general", source: "model" });
   });
 
   it("answers 404 when nothing can run for the request", async () => {
