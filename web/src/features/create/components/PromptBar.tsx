@@ -1,7 +1,9 @@
 import { type FormEvent, type KeyboardEvent, type ReactNode, useId } from "react";
 import { Icon } from "../../../components/Icon";
+import type { MediaMode } from "../mediaMode";
 import { AttachButton } from "./AttachButton";
 import { AttachedPictures } from "./AttachedPictures";
+import { ModeToggle } from "./ModeToggle";
 
 interface PromptBarProps {
   prompt: string;
@@ -20,6 +22,9 @@ interface PromptBarProps {
   /** Reference pictures attached to the next Create, as stored image ids. */
   attachedIds: string[];
   onAttachedIdsChange: (ids: string[]) => void;
+  /** The Images / Videos switch inside the box; left out when only one kind is installed. */
+  mode?: MediaMode;
+  onModeChange?: (mode: MediaMode) => void;
 }
 
 export function PromptBar({
@@ -35,6 +40,8 @@ export function PromptBar({
   notice,
   attachedIds,
   onAttachedIdsChange,
+  mode,
+  onModeChange,
 }: PromptBarProps) {
   const hintId = useId();
   // With a mouse, Enter sends; on touch it types a newline and the Create button sends.
@@ -68,6 +75,9 @@ export function PromptBar({
           onChange={(event) => onPromptChange(event.target.value)}
           onKeyDown={handleKeyDown}
         />
+        {mode && onModeChange ? (
+          <ModeToggle mode={mode} onModeChange={onModeChange} hasText={prompt !== ""} />
+        ) : null}
         {prompt !== "" ? (
           <button
             type="button"

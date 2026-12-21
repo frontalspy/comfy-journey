@@ -4,14 +4,14 @@ import { QueryBoundary } from "../../components/QueryBoundary";
 import { useSystem } from "../activity/hooks/useSystem";
 import { Feed } from "./components/Feed";
 import { ImageInputBar } from "./components/ImageInputBar";
-import { ModeSwitch } from "./components/ModeSwitch";
 import { PromptBar } from "./components/PromptBar";
 import { PromptsSheet } from "./components/PromptsSheet";
+import { QuickDraftChip } from "./components/QuickDraftChip";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { type FormValues, promptText, splitParams } from "./formValues";
 import { useCreateForm } from "./hooks/useCreateForm";
 import { useTriggerWords } from "./hooks/useTriggerWords";
-import { modeOfKind } from "./mediaMode";
+import { firstWorkflowOfMode, MEDIA_MODES, type MediaMode, modeOfKind } from "./mediaMode";
 
 /** Create: the prompt bar pinned on top, the result feed below. */
 export function CreateScreen() {
@@ -28,6 +28,12 @@ export function CreateScreen() {
   const mode = workflow ? modeOfKind(workflow.kind) : "image";
   const enhanceAvailable = system.data?.promptEnhance === true;
   const summary = summaryLine(form.values);
+  // The Images / Videos switch only makes sense when both kinds are installed.
+  const bothModes = MEDIA_MODES.every((entry) => firstWorkflowOfMode(form.workflows, entry.mode));
+  const switchMode = (next: MediaMode): void => {
+    const target = firstWorkflowOfMode(form.workflows, next);
+    if (target && next !== mode) form.selectWorkflow(target.id);
+  };
 
   return (
     <QueryBoundary isPending={form.isPending} error={form.error}>
@@ -66,13 +72,14 @@ export function CreateScreen() {
               summary={summary}
               attachedIds={form.attachments}
               onAttachedIdsChange={form.setAttachments}
+              mode={bothModes ? mode : undefined}
+              onModeChange={switchMode}
             />
           )}
-          <ModeSwitch
+          <QuickDraftChip
             workflows={form.workflows}
             mode={mode}
             quickDraft={form.quickDraft}
-            onSelectWorkflow={form.selectWorkflow}
             onQuickDraftChange={form.setQuickDraft}
           />
           {system.data?.comfyui === "offline" ? (

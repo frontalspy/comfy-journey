@@ -1390,9 +1390,69 @@ dl.facts dd {
   white-space: nowrap;
 }
 
-.mode-pick {
-  margin: 0;
+/* The Images / Videos switch lives in the prompt box and shows only while it has focus or text. */
+.mode-toggle {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
-  min-width: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+.prompt-bar:focus-within .mode-toggle,
+.mode-toggle[data-has-text="true"] {
+  display: inline-flex;
+}
+
+.mode-toggle-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 52px;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+/* The sliding knob sits over the side that is on. */
+.mode-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 35%, var(--surface));
+  transition: transform 0.15s;
+  z-index: 0;
+}
+
+.mode-toggle[aria-checked="true"] .mode-toggle-thumb {
+  transform: translateX(24px);
+}
+
+.mode-toggle-track svg {
+  position: relative;
+  z-index: 1;
+  color: var(--text);
+}
+
+.mode-toggle:focus-visible .mode-toggle-track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-toggle-thumb {
+    transition: none;
+  }
 }

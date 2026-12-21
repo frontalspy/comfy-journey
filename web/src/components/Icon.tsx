@@ -26,6 +26,8 @@ const PATHS = {
   stop: "M7 7h10v10H7z",
   upscale: "M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7",
   bookmark: "M7 4h10v16l-5-4-5 4z",
+  image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M9 9h.01",
+  video: "M3 6h12v12H3zM15 10l6-3v10l-6-3",
 } as const;
 
 export type IconName = keyof typeof PATHS;
