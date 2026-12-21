@@ -57,7 +57,6 @@ export function FeedRow({
       <div className="job-head">
         <p className="job-prompt">{prompt || workflowName || "Untitled"}</p>
         <div className="chips">
-          {workflowName ? <span className="chip">{workflowName}</span> : null}
           {first4?.width && first4.height ? (
             <span className="chip">
               {first4.width}×{first4.height}
