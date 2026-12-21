@@ -67,6 +67,28 @@ export class WorkflowRegistry {
       });
     }
     this.entries = next;
+    this.warnAboutDraftPairs();
+  }
+
+  /** A draft must stand in for a real workflow of the same kind with the same LoRA ids. */
+  private warnAboutDraftPairs(): void {
+    const loraIds = (id: string): string =>
+      (this.entries.get(id)?.loaded.manifest.params ?? [])
+        .flatMap((param) => (param.type === "modifiers" ? param.choices.map((c) => c.value) : []))
+        .sort()
+        .join(",");
+    for (const { loaded } of this.entries.values()) {
+      const { id, kind, draftOf } = loaded.manifest;
+      if (!draftOf) continue;
+      const full = this.entries.get(draftOf)?.loaded.manifest;
+      if (!full)
+        this.log.warn(`[workflows] ${id} is a draft of "${draftOf}", which is not installed`);
+      else if (full.kind !== kind)
+        this.log.warn(`[workflows] ${id} and ${draftOf} have different kinds`);
+      else if (loraIds(id) !== loraIds(draftOf)) {
+        this.log.warn(`[workflows] ${id} and ${draftOf} offer different LoRAs`);
+      }
+    }
   }
 
   /** What the picker shows: public DTOs only, never node targets. */

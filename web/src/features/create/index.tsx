@@ -5,14 +5,15 @@ import { QueryBoundary } from "../../components/QueryBoundary";
 import { useSystem } from "../activity/hooks/useSystem";
 import { Feed } from "./components/Feed";
 import { ImageInputBar } from "./components/ImageInputBar";
+import { ModeSwitch } from "./components/ModeSwitch";
 import { PromptBar } from "./components/PromptBar";
 import { PromptsSheet } from "./components/PromptsSheet";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { TriggerNote } from "./components/TriggerNote";
-import { WorkflowSelect } from "./components/WorkflowSelect";
 import { type FormValues, promptText, splitParams } from "./formValues";
 import { useCreateForm } from "./hooks/useCreateForm";
 import { useTriggerWords } from "./hooks/useTriggerWords";
+import { modeOfKind } from "./mediaMode";
 import { modifierLabels, modifiersParam } from "./triggerWords";
 
 /** Create: the prompt bar pinned on top, the result feed below. */
@@ -27,10 +28,9 @@ export function CreateScreen() {
   // A workflow with no prompt (an upscaler) starts from a picture instead.
   const imageParam =
     workflow && !promptParam ? workflow.params.find((param) => param.type === "image") : undefined;
-  const canSwitch = form.workflows.length > 1;
+  const mode = workflow ? modeOfKind(workflow.kind) : "image";
   const enhanceAvailable = system.data?.promptEnhance === true;
-  // The switcher already names the workflow, so the summary does not repeat it.
-  const summary = summaryLine(workflow, form.values, !canSwitch);
+  const summary = summaryLine(workflow, form.values);
 
   return (
     <QueryBoundary isPending={form.isPending} error={form.error}>
@@ -70,13 +70,12 @@ export function CreateScreen() {
               notice={<TriggerNote added={triggers.added} onUndo={triggers.undo} />}
             />
           )}
-          {canSwitch ? (
-            <WorkflowSelect
-              workflows={form.workflows}
-              selectedWorkflowId={workflow.id}
-              onSelectWorkflow={form.selectWorkflow}
-            />
-          ) : null}
+          <ModeSwitch
+            workflows={form.workflows}
+            mode={mode}
+            workflow={workflow}
+            onSelectWorkflow={form.selectWorkflow}
+          />
           {system.data?.comfyui === "offline" ? (
             <p className="banner banner-bad" role="status">
               ComfyUI is not reachable right now. New creations will wait or fail until it is back.
@@ -103,23 +102,19 @@ export function CreateScreen() {
             onApplyPreset={form.applyPreset}
             enhanceAvailable={enhanceAvailable}
           />
-          <Feed />
+          <Feed mode={mode} />
         </>
       )}
     </QueryBoundary>
   );
 }
 
-function summaryLine(
-  workflow: PublicWorkflow | undefined,
-  values: FormValues,
-  showName: boolean,
-): string {
+function summaryLine(workflow: PublicWorkflow | undefined, values: FormValues): string {
   const { width, height, batch, megapixels } = values;
   const param = modifiersParam(workflow);
   const loras = modifierLabels(param, param ? values[param.id] : undefined);
   return [
-    showName ? workflow?.name : undefined,
+    workflow?.name,
     typeof width === "number" && typeof height === "number" ? `${width} × ${height}` : "",
     typeof batch === "number" && batch > 1 ? `${batch} images` : "",
     typeof megapixels === "number" ? `${megapixels} megapixels` : "",

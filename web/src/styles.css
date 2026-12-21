@@ -1389,3 +1389,10 @@ dl.facts dd {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.mode-pick {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}

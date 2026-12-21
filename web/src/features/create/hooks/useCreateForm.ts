@@ -4,6 +4,7 @@ import { readStored, writeStored } from "../../../storage";
 import { useCreateJob } from "../../jobs/hooks/useJobMutations";
 import { useVisibleWorkflows } from "../../workflows/hooks/useWorkflows";
 import {
+  carryValues,
   type FormValues,
   mergeValues,
   missingRequirement,
@@ -89,6 +90,19 @@ export function useCreateForm(): CreateForm {
     }
   }, [workflow, blocker, values, createJob, state]);
 
+  /** Switches workflow, bringing the prompt and any shared settings along. */
+  function selectWorkflow(workflowId: string): void {
+    const target = workflows.find((candidate) => candidate.id === workflowId);
+    if (!workflow || !target || target.id === workflow.id) {
+      state.selectWorkflow(workflowId);
+      return;
+    }
+    state.replaceValues(
+      target.id,
+      carryValues(workflow, values, target, state.rememberedValues(target.id)),
+    );
+  }
+
   function applyStylePreset(preset: StylePreset): void {
     const target = workflows.find((candidate) => candidate.id === preset.workflowId);
     if (!target || presetBlocker(preset, workflows)) return;
@@ -107,7 +121,7 @@ export function useCreateForm(): CreateForm {
     error,
     blocker,
     submitting: createJob.isPending,
-    selectWorkflow: state.selectWorkflow,
+    selectWorkflow,
     setValue,
     submit,
     applyPreset: applyStylePreset,

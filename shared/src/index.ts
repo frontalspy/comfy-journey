@@ -194,6 +194,8 @@ export const workflowManifestSchema = z.object({
   description: z.string().max(500).default(""),
   kind: workflowKindSchema,
   nsfw: z.boolean().default(false),
+  /** Set on a quicker, rougher variant: the id of the full workflow it stands in for ("Quick draft"). */
+  draftOf: workflowIdSchema.optional(),
   /**
    * Keep the temporary preview files nodes such as PreviewImage produce. Set false for a workflow
    * that saves its final image: only the saved files are returned (previews are still the
@@ -221,6 +223,7 @@ export const publicWorkflowSchema = z.object({
   description: z.string(),
   kind: workflowKindSchema,
   nsfw: z.boolean(),
+  draftOf: workflowIdSchema.optional(),
   preview: z.string().optional(),
   params: z.array(publicParamSchema),
   available: z.boolean(),
