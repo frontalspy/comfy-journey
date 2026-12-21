@@ -197,6 +197,13 @@ export const workflowManifestSchema = z.object({
   /** Set on a quicker, rougher variant: the id of the full workflow it stands in for ("Quick draft"). */
   draftOf: workflowIdSchema.optional(),
   /**
+   * One line telling the prompt router when to choose this workflow, e.g. "anime, manga, cel-shaded
+   * characters". A workflow without one is never picked automatically. Server-side only.
+   */
+  useWhen: z.string().min(1).max(200).optional(),
+  /** The workflow the router falls back to for its mode when the model is slow or unsure. */
+  routeDefault: z.boolean().default(false),
+  /**
    * Keep the temporary preview files nodes such as PreviewImage produce. Set false for a workflow
    * that saves its final image: only the saved files are returned (previews are still the
    * fallback when the workflow saved nothing).
@@ -384,6 +391,31 @@ export type SuggestModifiersRequest = z.infer<typeof suggestModifiersRequestSche
 /** Choice values (ids) only, already limited to the choices this person may see. */
 export const suggestModifiersResponseSchema = z.object({ ids: z.array(z.string()) });
 export type SuggestModifiersResponse = z.infer<typeof suggestModifiersResponseSchema>;
+
+/**
+ * POST /api/prompt/route: which workflow to use for a prompt. `imageCount` is how many reference
+ * pictures are attached (they narrow the candidates; the model never sees them).
+ */
+export const routePromptRequestSchema = z
+  .object({
+    prompt: z.string().trim().min(1).max(4000),
+    mode: z.enum(["image", "video"]),
+    imageCount: z.number().int().min(0).max(12).default(0),
+  })
+  .strict();
+export type RoutePromptRequest = z.infer<typeof routePromptRequestSchema>;
+
+/**
+ * The chosen workflow (never a quick-draft variant) and LoRAs the model thinks fit beyond the
+ * workflow's defaults. `source` is "fallback" when the model was slow, offline or gave no usable
+ * answer, and the mode's default workflow was used instead.
+ */
+export const routePromptResponseSchema = z.object({
+  workflowId: workflowIdSchema,
+  modifierIds: z.array(z.string()),
+  source: z.enum(["model", "fallback"]),
+});
+export type RoutePromptResponse = z.infer<typeof routePromptResponseSchema>;
 
 export const viewerSchema = z.object({ id: z.string() });
 export type Viewer = z.infer<typeof viewerSchema>;

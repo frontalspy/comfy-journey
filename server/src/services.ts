@@ -49,6 +49,7 @@ export interface AppServices {
   limiter: OwnerRateLimiter;
   uploadLimiter: OwnerRateLimiter;
   enhanceLimiter: OwnerRateLimiter;
+  routeLimiter: OwnerRateLimiter;
   backup: BackupService;
   heartbeatMs: number;
   systemCacheMs: number;
@@ -122,6 +123,11 @@ export async function createAppServices(
     enhanceLimiter: new OwnerRateLimiter(
       LIMITS.promptEnhanceRateLimit.hits,
       LIMITS.promptEnhanceRateLimit.windowMs,
+      () => now().getTime(),
+    ),
+    routeLimiter: new OwnerRateLimiter(
+      LIMITS.promptRouteRateLimit.hits,
+      LIMITS.promptRouteRateLimit.windowMs,
       () => now().getTime(),
     ),
     backup: createAppBackup(config, handle),

@@ -1,6 +1,8 @@
 import {
   type EnhancePromptResponse,
   enhancePromptRequestSchema,
+  type RoutePromptResponse,
+  routePromptRequestSchema,
   type SuggestModifiersResponse,
   suggestModifiersRequestSchema,
 } from "@comfy/shared";
@@ -8,6 +10,7 @@ import { type Request, type Response, Router } from "express";
 import type { LlmConfig } from "../config.js";
 import { HttpError, NotFoundError, parseBody } from "../core/kit/index.js";
 import { enhancePrompt } from "../prompt/enhance.js";
+import { routeCandidates, routeWorkflow } from "../prompt/route.js";
 import { choicesForModel, suggestModifiers } from "../prompt/suggest.js";
 import type { AppServices } from "../services.js";
 import { ownerOf } from "./helpers.js";
@@ -21,11 +24,14 @@ export function promptRoutes(services: AppServices): Router {
   const router = Router();
 
   /** The model and the caller, once the feature is on and the caller is within the limit. */
-  function admit(req: Request): { llm: LlmConfig; ownerId: string } {
+  function admit(
+    req: Request,
+    limiter = services.enhanceLimiter,
+  ): { llm: LlmConfig; ownerId: string } {
     const ownerId = ownerOf(req);
     const llm = services.config.llm;
     if (!llm) throw new NotFoundError("Prompt help is not set up on this server.");
-    if (!services.enhanceLimiter.tryHit(ownerId)) {
+    if (!limiter.tryHit(ownerId)) {
       throw new HttpError(429, "Too many prompt requests at once. Try again in a minute.");
     }
     return { llm, ownerId };
@@ -79,6 +85,44 @@ export function promptRoutes(services: AppServices): Router {
             ),
           );
     res.json({ ids } satisfies SuggestModifiersResponse);
+  });
+
+  router.post("/prompt/route", async (req, res) => {
+    const { llm, ownerId } = admit(req, services.routeLimiter);
+    const input = parseBody(routePromptRequestSchema, req.body);
+    const { nsfwVisible } = await readSettings(services.db, ownerId);
+    const { registry } = services.ctx;
+    const known = registry.list().flatMap(({ id }) => registry.get(id) ?? []);
+    const candidates = routeCandidates(
+      known.map(({ loaded, available }) => ({ manifest: loaded.manifest, available })),
+      { mode: input.mode, imageCount: input.imageCount, nsfwVisible },
+    );
+    const routed = await askModel(res, "route", (cancel) =>
+      routeWorkflow(llm, input.prompt, candidates, cancel),
+    );
+    if (!routed) throw new NotFoundError("No workflow is available for that.");
+
+    // LoRAs beyond the workflow's defaults; skipped when the model already failed once.
+    const param = routed.manifest.params.find((p) => p.type === "modifiers");
+    let modifierIds: string[] = [];
+    if (routed.source === "model" && param?.type === "modifiers") {
+      const choices = choicesForModel(param.choices, nsfwVisible);
+      const already = new Set(param.default.map((chosen) => chosen.id));
+      modifierIds = await askModel(res, "route", (cancel) =>
+        suggestModifiers(
+          { ...llm, timeoutMs: Math.min(llm.timeoutMs, 5_000) },
+          { prompt: input.prompt, choices, maxCount: param.maxCount },
+          cancel,
+        ),
+      )
+        .then((ids) => ids.filter((id) => !already.has(id)))
+        .catch(() => []);
+    }
+    res.json({
+      workflowId: routed.manifest.id,
+      modifierIds,
+      source: routed.source,
+    } satisfies RoutePromptResponse);
   });
   return router;
 }

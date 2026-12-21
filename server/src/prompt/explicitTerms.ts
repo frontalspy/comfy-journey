@@ -1,0 +1,41 @@
+/**
+ * Words that must appear in a prompt before the router may send it to an NSFW workflow. The model
+ * alone sometimes picks one for an ordinary beach photo, so this is a brake on that one choice and
+ * not a way to find content: an NSFW workflow is still only offered when the person switched NSFW on.
+ */
+export const EXPLICIT_TERMS: readonly string[] = [
+  "nude",
+  "naked",
+  "nsfw",
+  "explicit",
+  "topless",
+  "porn",
+  "erotic",
+  "sex",
+  "sexual",
+  "orgasm",
+  "sexy",
+  "masturbate",
+  "masturbating",
+  "masturbation",
+  "blowjob",
+  "handjob",
+  "cum",
+  "cumshot",
+  "penis",
+  "cock",
+  "dick",
+  "pussy",
+  "vagina",
+  "clit",
+  "anal",
+  "tits",
+  "boobs",
+  "breasts",
+  "nipples",
+  "fingering",
+  "doggy",
+  "fuck",
+  "naughty",
+  "lingerie",
+];

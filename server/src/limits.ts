@@ -14,4 +14,6 @@ export const LIMITS = {
   jobCreateRateLimit: { hits: 12, windowMs: 60_000 },
   /** POST /api/prompt/enhance per owner per window: each call runs a local language model. */
   promptEnhanceRateLimit: { hits: 10, windowMs: 60_000 },
+  /** POST /api/prompt/route per owner per window: separate, so routing while typing never blocks Enhance. */
+  promptRouteRateLimit: { hits: 30, windowMs: 60_000 },
 } as const;
