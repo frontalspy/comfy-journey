@@ -1,4 +1,3 @@
-import type { PublicWorkflow } from "@comfy/shared";
 import { useState } from "react";
 import { EmptyState } from "../../components/EmptyState";
 import { QueryBoundary } from "../../components/QueryBoundary";
@@ -28,7 +27,7 @@ export function CreateScreen() {
     workflow && !promptParam ? workflow.params.find((param) => param.type === "image") : undefined;
   const mode = workflow ? modeOfKind(workflow.kind) : "image";
   const enhanceAvailable = system.data?.promptEnhance === true;
-  const summary = summaryLine(workflow, form.values);
+  const summary = summaryLine(form.values);
 
   return (
     <QueryBoundary isPending={form.isPending} error={form.error}>
@@ -107,10 +106,9 @@ export function CreateScreen() {
   );
 }
 
-function summaryLine(workflow: PublicWorkflow | undefined, values: FormValues): string {
+function summaryLine(values: FormValues): string {
   const { width, height, batch, megapixels } = values;
   return [
-    workflow?.name,
     typeof width === "number" && typeof height === "number" ? `${width} × ${height}` : "",
     typeof batch === "number" && batch > 1 ? `${batch} images` : "",
     typeof megapixels === "number" ? `${megapixels} megapixels` : "",
