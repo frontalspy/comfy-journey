@@ -68,6 +68,20 @@ export function PromptBar({
           onChange={(event) => onPromptChange(event.target.value)}
           onKeyDown={handleKeyDown}
         />
+        {prompt !== "" ? (
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Clear prompt"
+            title="Clear prompt"
+            onClick={() => {
+              onPromptChange("");
+              document.getElementById("prompt-input")?.focus();
+            }}
+          >
+            <Icon name="close" />
+          </button>
+        ) : null}
         <AttachButton attachedIds={attachedIds} onAttachedIdsChange={onAttachedIdsChange} />
         <button
           type="button"

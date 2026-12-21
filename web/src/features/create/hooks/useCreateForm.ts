@@ -139,6 +139,13 @@ export function useCreateForm(): CreateForm {
 
   const submitNow = useCallback(async (): Promise<boolean> => {
     if (!workflow || blocker) return false;
+    // The prompt leaves the box as soon as Create is pressed; it comes back if the job is refused.
+    const promptId = splitParams(workflow).prompt?.id;
+    const typed = promptId ? values[promptId] : undefined;
+    if (promptId) state.setValue(workflow.id, promptId, "");
+    const restorePrompt = (): void => {
+      if (promptId && typeof typed === "string") state.setValue(workflow.id, promptId, typed);
+    };
     // Auto: unless the person picked this workflow (Edit, a preset), let the router choose.
     let chosen: RoutedForm = { workflow, values: withAttachments(workflow, values) };
     if (!state.pinned && routerReady && splitParams(workflow).prompt) {
@@ -155,6 +162,7 @@ export function useCreateForm(): CreateForm {
         `${chosen.workflow.name} cannot use ${attached.length === 1 ? "that picture" : "those pictures"}. Remove ${attached.length === 1 ? "it" : "them"}, or turn on prompt help so a workflow that takes pictures can be chosen.`,
         "error",
       );
+      restorePrompt();
       return false;
     }
     const prompt = promptText(chosen.workflow, chosen.values);
@@ -173,12 +181,13 @@ export function useCreateForm(): CreateForm {
       if (chosen.workflow.id !== workflow.id) {
         state.replaceValues(chosen.workflow.id, chosen.values, false);
       }
-      const promptId = splitParams(chosen.workflow).prompt?.id;
-      if (promptId) state.setValue(chosen.workflow.id, promptId, "");
+      const chosenPromptId = splitParams(chosen.workflow).prompt?.id;
+      if (chosenPromptId) state.setValue(chosen.workflow.id, chosenPromptId, "");
       state.unpin();
       state.setAttachments([]);
       return true;
     } catch {
+      restorePrompt();
       return false; // useCreateJob already told the user.
     }
   }, [

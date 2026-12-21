@@ -9,15 +9,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderBar(finePointer: boolean) {
+function renderBar(finePointer: boolean, prompt = "a fox") {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: finePointer, media: query }));
   const onSubmit = vi.fn();
+  const onPromptChange = vi.fn();
   render(
     <ToastProvider>
       <PromptBar
-        prompt="a fox"
+        prompt={prompt}
         placeholder=""
-        onPromptChange={() => {}}
+        onPromptChange={onPromptChange}
         onSubmit={onSubmit}
         onOpenSettings={() => {}}
         onOpenPrompts={() => {}}
@@ -29,8 +30,22 @@ function renderBar(finePointer: boolean) {
       />
     </ToastProvider>,
   );
-  return { onSubmit, input: screen.getByLabelText("Prompt") };
+  return { onSubmit, onPromptChange, input: screen.getByLabelText("Prompt") };
 }
+
+describe("Clear prompt", () => {
+  it("empties the prompt and keeps the cursor in the box", () => {
+    const { onPromptChange, input } = renderBar(true);
+    fireEvent.click(screen.getByRole("button", { name: "Clear prompt" }));
+    expect(onPromptChange).toHaveBeenCalledWith("");
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("is not offered when the box is empty", () => {
+    renderBar(true, "");
+    expect(screen.queryByRole("button", { name: "Clear prompt" })).toBeNull();
+  });
+});
 
 describe("Enter in the prompt", () => {
   it("submits with a mouse, and Shift+Enter does not", () => {
