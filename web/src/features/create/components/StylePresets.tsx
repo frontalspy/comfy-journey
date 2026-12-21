@@ -45,7 +45,7 @@ export function StylePresets({ workflows, workflow, values, onApplyPreset }: Sty
       <NameForm
         inputLabel="Save the current settings as"
         submitLabel="Save"
-        hint={`${workflow.name} and its settings; not the prompt, seed or pictures.`}
+        hint="The current settings; not the prompt, seed or pictures."
         onSubmitName={save}
       />
       {presets.items.length === 0 ? (

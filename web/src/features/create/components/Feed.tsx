@@ -77,11 +77,6 @@ export function Feed({ mode }: { mode: MediaMode }) {
               key={group.jobId}
               group={group}
               first={index === 0}
-              workflowName={
-                workflows?.find(
-                  (w) => w.id === (group.job?.workflowId ?? group.images[0]?.workflowId),
-                )?.name
-              }
               actions={actions}
               onOpen={openLightbox}
               onRetry={retry}

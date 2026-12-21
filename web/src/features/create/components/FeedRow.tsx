@@ -9,7 +9,6 @@ import { PendingTile, statusLabel } from "./PendingTile";
 
 interface FeedRowProps {
   group: FeedGroup;
-  workflowName: string | undefined;
   actions: ImageActions;
   onOpen: (images: readonly AppImage[], image: AppImage) => void;
   onRetry: (group: FeedGroup) => void;
@@ -31,7 +30,6 @@ function gridCount(total: number): string {
 
 export function FeedRow({
   group,
-  workflowName,
   actions,
   onOpen,
   onRetry,
@@ -55,7 +53,7 @@ export function FeedRow({
   return (
     <li className="job-row">
       <div className="job-head">
-        <p className="job-prompt">{prompt || workflowName || "Untitled"}</p>
+        <p className="job-prompt">{prompt || "Untitled"}</p>
         <div className="chips">
           {first4?.width && first4.height ? (
             <span className="chip">

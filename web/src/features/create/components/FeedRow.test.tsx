@@ -31,7 +31,6 @@ function renderRow(group: FeedGroup, canEdit = true, canRunFullQuality = false) 
     <ul>
       <FeedRow
         group={group}
-        workflowName="Example"
         actions={{} as unknown as ImageActions}
         onOpen={() => {}}
         onRetry={() => {}}

@@ -8,7 +8,6 @@ import { useLightbox } from "../lightbox/LightboxProvider";
 import { useImageActions } from "../media/hooks/useImageActions";
 import { useImageMutations } from "../media/hooks/useImageMutations";
 import { useImages } from "../media/hooks/useImages";
-import { useVisibleWorkflows } from "../workflows/hooks/useWorkflows";
 import { BulkBar } from "./components/BulkBar";
 import { type LibraryFilterState, LibraryFilters } from "./components/LibraryFilters";
 import { LibraryGrid } from "./components/LibraryGrid";
@@ -17,7 +16,6 @@ const INITIAL_FILTERS: LibraryFilterState = {
   search: "",
   kind: "all",
   favourite: false,
-  workflowId: "",
 };
 
 /** Everything ever made, searchable, with multi-select for bulk actions. */
@@ -31,9 +29,7 @@ export function LibraryScreen() {
     search: search || undefined,
     kind: filters.kind === "all" ? undefined : filters.kind,
     favourite: filters.favourite || undefined,
-    workflowId: filters.workflowId || undefined,
   });
-  const { workflows } = useVisibleWorkflows();
   const actions = useImageActions();
   const mutations = useImageMutations();
   const { openLightbox } = useLightbox();
@@ -61,14 +57,12 @@ export function LibraryScreen() {
   }
 
   const chosen = gallery.images.filter((image) => selectedIds.has(image.id));
-  const filtered =
-    search !== "" || filters.kind !== "all" || filters.favourite || filters.workflowId !== "";
+  const filtered = search !== "" || filters.kind !== "all" || filters.favourite;
 
   return (
     <>
       <LibraryFilters
         filters={filters}
-        workflows={workflows}
         selecting={selecting}
         onChange={setFilters}
         onToggleSelecting={() => (selecting ? stopSelecting() : setSelecting(true))}

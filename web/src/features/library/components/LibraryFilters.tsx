@@ -1,16 +1,13 @@
-import type { PublicWorkflow } from "@comfy/shared";
 import { Icon } from "../../../components/Icon";
 
 export interface LibraryFilterState {
   search: string;
   kind: "all" | "image" | "video";
   favourite: boolean;
-  workflowId: string;
 }
 
 interface LibraryFiltersProps {
   filters: LibraryFilterState;
-  workflows: PublicWorkflow[];
   selecting: boolean;
   onChange: (next: LibraryFilterState) => void;
   onToggleSelecting: () => void;
@@ -24,7 +21,6 @@ const KINDS: { value: LibraryFilterState["kind"]; label: string }[] = [
 
 export function LibraryFilters({
   filters,
-  workflows,
   selecting,
   onChange,
   onToggleSelecting,
@@ -62,26 +58,6 @@ export function LibraryFilters({
       >
         <Icon name="heart" size={16} filled={filters.favourite} /> Favourites
       </button>
-      {workflows.length > 1 ? (
-        <>
-          <label className="sr-only" htmlFor="library-workflow">
-            Workflow
-          </label>
-          <select
-            id="library-workflow"
-            className="select"
-            value={filters.workflowId}
-            onChange={(event) => onChange({ ...filters, workflowId: event.target.value })}
-          >
-            <option value="">All workflows</option>
-            {workflows.map((workflow) => (
-              <option key={workflow.id} value={workflow.id}>
-                {workflow.name}
-              </option>
-            ))}
-          </select>
-        </>
-      ) : null}
       <button type="button" className="chip" aria-pressed={selecting} onClick={onToggleSelecting}>
         <Icon name="check" size={16} /> Select
       </button>
