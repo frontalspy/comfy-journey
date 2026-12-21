@@ -45,6 +45,26 @@ describe("routedWorkflow", () => {
     expect(routedWorkflow(route("beta"), workflows, true)?.id).toBe("beta");
   });
 
+  it("uses the full workflow when the draft cannot take the attached pictures", () => {
+    const withPictures = make("alpha", {
+      params: [
+        ...exampleWorkflow.params,
+        {
+          id: "refs",
+          label: "Refs",
+          type: "images",
+          default: [],
+          minCount: 0,
+          maxCount: 4,
+          advanced: false,
+        },
+      ],
+    });
+    const all = [beta, withPictures, alphaDraft];
+    expect(routedWorkflow(route("alpha"), all, true, 0)?.id).toBe("alpha-draft");
+    expect(routedWorkflow(route("alpha"), all, true, 2)?.id).toBe("alpha");
+  });
+
   it("ignores an unknown workflow or a draft named directly", () => {
     expect(routedWorkflow(route("nope"), workflows, false)).toBeUndefined();
     expect(routedWorkflow(route("alpha-draft"), workflows, false)).toBeUndefined();
