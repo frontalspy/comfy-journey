@@ -49,9 +49,6 @@ export function SettingsDialog({
         </button>
       </div>
       <div className="sheet-body">
-        {/* The workflow itself is picked under the Create bar. */}
-        {workflow.description ? <p className="field-hint">{workflow.description}</p> : null}
-
         {split.width && split.height ? (
           <fieldset className="field" aria-labelledby="settings-aspect">
             <div className="field-label">
