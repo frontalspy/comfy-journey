@@ -50,4 +50,25 @@ describe("carryValues", () => {
     const result = carryValues(from, { prompt: "a fox", seed: 5 }, to, { seed: 9 });
     expect(result).toEqual({ prompt: "a fox", seed: 9 });
   });
+
+  it("carries a setting the person changed, but leaves one still at the old default alone", () => {
+    const negative = (defaultText: string) =>
+      ({
+        id: "negative",
+        label: "N",
+        type: "text",
+        default: defaultText,
+        multiline: true,
+        advanced: true,
+      }) as const;
+    const from = make("a", { params: [negative("old default")] });
+    const to = make("b", { params: [negative("new default")] });
+
+    expect(carryValues(from, { negative: "old default" }, to, undefined)).toEqual({
+      negative: "new default",
+    });
+    expect(carryValues(from, { negative: "no hands" }, to, undefined)).toEqual({
+      negative: "no hands",
+    });
+  });
 });

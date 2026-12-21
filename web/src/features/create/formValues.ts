@@ -186,8 +186,10 @@ export function promptText(workflow: PublicWorkflow | undefined, values: FormVal
 
 /**
  * The values to show after switching workflows: the target's remembered settings, with every
- * setting the two workflows share (same id and type, so the prompt, size, LoRAs) carried over from
- * the one being left. The seed stays the target's own.
+ * setting the person changed in the one being left (same id and type: the prompt, size, LoRAs,
+ * their own negative prompt) carried over. A setting still at the old workflow's default stays at
+ * the target's own default, because defaults differ (a negative prompt written for one model is
+ * wrong for another). The seed stays the target's own.
  */
 export function carryValues(
   from: PublicWorkflow,
@@ -198,9 +200,9 @@ export function carryValues(
   const carried: FormValues = {};
   for (const param of to.params) {
     const source = from.params.find((candidate) => candidate.id === param.id);
-    if (source?.type === param.type && param.type !== "seed" && param.id in fromValues) {
-      carried[param.id] = fromValues[param.id];
-    }
+    if (source?.type !== param.type || param.type === "seed" || !(param.id in fromValues)) continue;
+    const value = fromValues[param.id];
+    if (JSON.stringify(value) !== JSON.stringify(source.default)) carried[param.id] = value;
   }
   return mergeValues(to, { ...(isRecord(toRemembered) ? toRemembered : {}), ...carried });
 }
