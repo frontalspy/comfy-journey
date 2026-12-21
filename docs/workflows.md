@@ -94,8 +94,8 @@ or model files.
 
 ### LoRA choices and trigger words
 
-Each `modifiers` choice is `{ value, label, file }` plus optional `description`, `triggerWords` and
-`nsfw`. `value` is the slug the browser sends; `file` is the LoRA file name, which never leaves the
+Each `modifiers` choice is `{ value, label, file }` plus optional `description`, `triggerWords`,
+`strength`, `tips` and `nsfw`. `value` is the slug the browser sends; `file` is the LoRA file name, which never leaves the
 server. `nsfw: true` marks an add-on for nsfw workflows only: it is dropped from any workflow
 that is not itself `"nsfw": true`, hidden unless NSFW content is on, and removed everywhere when
 `ALLOW_NSFW_WORKFLOWS=false`.
@@ -106,9 +106,18 @@ that is not itself `"nsfw": true`, hidden unless NSFW content is on, and removed
   "label": "Alpha Style",
   "description": "Soft light and muted colour.",
   "triggerWords": ["vivid", "soft glow"],
+  "strength": 0.7,
+  "tips": "Lower it if faces look burnt; clashes with the detail slider.",
   "file": "alpha-style.safetensors"
 }
 ```
+
+`strength` is the strength the LoRA works best at, kept within the workflow's strength range. It is
+used instead of the workflow's default whenever the LoRA is added by a trigger word, by the prompt
+router or from the picker, and the router returns it with each LoRA it picks. While several LoRAs
+are on, each one still at its recommended strength is lowered to that divided by the square root of
+how many are on (0.7 becomes about 0.5 with two); a strength the person set is never changed.
+`tips` (up to 300 characters) are read by the router when it chooses LoRAs.
 
 `triggerWords` (up to 20, each up to 80 characters) are the words the LoRA was trained on. The
 settings sheet shows them as a hint, and **typing one in the prompt adds the LoRA automatically**
