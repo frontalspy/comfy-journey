@@ -50,10 +50,12 @@ never talks to the model.
 | `LLM_API_KEY` | unset   | Sent as `Authorization: Bearer <key>`. Server-side only; never sent to a browser or logged. |
 
 The same model powers **Suggest LoRAs** in the settings sheet (see
-[workflows](workflows.md#lora-choices-and-trigger-words)).
+[workflows](workflows.md#lora-choices-and-trigger-words)) and the automatic choice of workflow when
+Create is pressed (see [workflows](workflows.md#automatic-choice-and-quick-drafts)).
 
 Each person may make 10 such requests a minute (rewrites and suggestions together), and one that
-takes longer than 60 seconds is abandoned. Saved prompts, prompt history and style presets are kept in the browser, not on the
+takes longer than 60 seconds is abandoned. Choosing a workflow has its own limit of 30 a minute and
+gives up after 5 seconds, using the mode's default workflow instead. Saved prompts, prompt history and style presets are kept in the browser, not on the
 server.
 
 ## Authentication

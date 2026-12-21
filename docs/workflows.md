@@ -26,6 +26,26 @@ return only the files the workflow saved (previews are still used if it saved no
 To return just one step of a graph that previews several (the final image, not every upscale),
 name its output node: `"outputNodes": ["914"]` returns only the files that node produced.
 
+## Automatic choice and quick drafts
+
+When prompt help is set up (see [configuration](configuration.md#prompt-help)), Create picks the
+workflow itself: the language model chooses among the workflows that have a routing line, and the
+person only chooses Images or Videos. Three optional manifest fields take part:
+
+- `"useWhen": "anime, manga, cel-shaded characters"`: one line (up to 200 characters) saying when
+  to use this workflow. Without it a workflow is never picked automatically (an upscaler, which has
+  no prompt, needs none). Only this line and the id are shown to the model.
+- `"routeDefault": true`: the workflow used for its mode when the model is slow, off or unsure.
+  Mark one per mode.
+- `"draftOf": "minimax"`: marks a quicker, rougher variant of that workflow. It is never picked on
+  its own; the **Quick draft** switch makes Auto use it instead of the full one. A full workflow and
+  its draft should offer the same LoRA ids (the server logs a warning when they differ).
+
+An NSFW workflow is offered only to someone who has switched NSFW on, and the model's pick of one
+stands only if the prompt contains an explicit term. Pictures attached next to the prompt narrow the
+choice to workflows that take that many pictures. Edit, Full quality, a style preset or Reuse
+settings pin their workflow for the next Create, so the router leaves it alone.
+
 ## Manifest
 
 ```json
