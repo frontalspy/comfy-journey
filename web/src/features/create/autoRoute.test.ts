@@ -25,10 +25,10 @@ const make = (id: string, patch: Partial<PublicWorkflow> = {}): PublicWorkflow =
   ...patch,
 });
 
-const anime = make("anime");
-const general = make("general");
-const animeDraft = make("anime-draft", { draftOf: "anime" });
-const workflows = [general, anime, animeDraft];
+const alpha = make("alpha");
+const beta = make("beta");
+const alphaDraft = make("alpha-draft", { draftOf: "alpha" });
+const workflows = [beta, alpha, alphaDraft];
 const route = (workflowId: string, modifierIds: string[] = []) => ({
   workflowId,
   modifierIds,
@@ -37,21 +37,21 @@ const route = (workflowId: string, modifierIds: string[] = []) => ({
 
 describe("routedWorkflow", () => {
   it("uses the draft partner only when drafts are wanted", () => {
-    expect(routedWorkflow(route("anime"), workflows, false)?.id).toBe("anime");
-    expect(routedWorkflow(route("anime"), workflows, true)?.id).toBe("anime-draft");
-    expect(routedWorkflow(route("general"), workflows, true)?.id).toBe("general");
+    expect(routedWorkflow(route("alpha"), workflows, false)?.id).toBe("alpha");
+    expect(routedWorkflow(route("alpha"), workflows, true)?.id).toBe("alpha-draft");
+    expect(routedWorkflow(route("beta"), workflows, true)?.id).toBe("beta");
   });
 
   it("ignores an unknown workflow or a draft named directly", () => {
     expect(routedWorkflow(route("nope"), workflows, false)).toBeUndefined();
-    expect(routedWorkflow(route("anime-draft"), workflows, false)).toBeUndefined();
+    expect(routedWorkflow(route("alpha-draft"), workflows, false)).toBeUndefined();
   });
 });
 
 describe("applyRoute", () => {
   const base = {
     workflows,
-    current: general,
+    current: beta,
     currentValues: { prompt: "a fox", seed: 7 },
     remembered: () => undefined,
     quickDraft: false,
@@ -59,8 +59,8 @@ describe("applyRoute", () => {
   };
 
   it("carries the prompt to the routed workflow and adds the suggested LoRAs", () => {
-    const result = applyRoute({ ...base, route: route("anime", ["a", "b", "c"]) });
-    expect(result?.workflow.id).toBe("anime");
+    const result = applyRoute({ ...base, route: route("alpha", ["a", "b", "c"]) });
+    expect(result?.workflow.id).toBe("alpha");
     expect(result?.values.prompt).toBe("a fox");
     expect(result?.values.seed).not.toBe(7);
     expect(result?.values.loras).toEqual([
@@ -72,10 +72,10 @@ describe("applyRoute", () => {
   it("keeps the LoRAs already chosen, skips dismissed and unknown ones", () => {
     const result = applyRoute({
       ...base,
-      current: anime,
+      current: alpha,
       currentValues: { prompt: "a fox", loras: [{ id: "c", strength: 1 }] },
       dismissed: () => new Set(["a"]),
-      route: route("anime", ["a", "zzz", "b", "c"]),
+      route: route("alpha", ["a", "zzz", "b", "c"]),
     });
     expect(result?.values.loras).toEqual([
       { id: "c", strength: 1 },
@@ -85,7 +85,7 @@ describe("applyRoute", () => {
 
   it("answers nothing when the workflow cannot be used", () => {
     expect(applyRoute({ ...base, route: route("nope") })).toBeUndefined();
-    const down = [general, make("anime", { available: false })];
-    expect(applyRoute({ ...base, workflows: down, route: route("anime") })).toBeUndefined();
+    const down = [beta, make("alpha", { available: false })];
+    expect(applyRoute({ ...base, workflows: down, route: route("alpha") })).toBeUndefined();
   });
 });

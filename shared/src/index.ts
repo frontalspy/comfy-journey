@@ -197,8 +197,8 @@ export const workflowManifestSchema = z.object({
   /** Set on a quicker, rougher variant: the id of the full workflow it stands in for ("Quick draft"). */
   draftOf: workflowIdSchema.optional(),
   /**
-   * One line telling the prompt router when to choose this workflow, e.g. "anime, manga, cel-shaded
-   * characters". A workflow without one is never picked automatically. Server-side only.
+   * One line telling the prompt router when to choose this workflow, e.g. "product photos on a
+   * plain background". A workflow without one is never picked automatically. Server-side only.
    */
   useWhen: z.string().min(1).max(200).optional(),
   /** The workflow the router falls back to for its mode when the model is slow or unsure. */

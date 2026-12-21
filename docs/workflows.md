@@ -30,21 +30,21 @@ name its output node: `"outputNodes": ["914"]` returns only the files that node 
 
 When prompt help is set up (see [configuration](configuration.md#prompt-help)), Create picks the
 workflow itself: the language model chooses among the workflows that have a routing line, and the
-person only chooses Images or Videos. Three optional manifest fields take part:
+person only chooses Images or Videos. Four optional manifest fields take part:
 
-- `"useWhen": "anime, manga, cel-shaded characters"`: one line (up to 200 characters) saying when
+- `"useWhen": "product photos on a plain background"`: one line (up to 200 characters) saying when
   to use this workflow. Without it a workflow is never picked automatically (an upscaler, which has
   no prompt, needs none). Only this line and the id are shown to the model.
 - `"routeDefault": true`: the workflow used for its mode when the model is slow, off or unsure.
   Mark one per mode.
-- `"draftOf": "minimax"`: marks a quicker, rougher variant of that workflow. It is never picked on
-  its own; the **Quick draft** switch makes Auto use it instead of the full one. A full workflow and
-  its draft should offer the same LoRA ids (the server logs a warning when they differ).
-
-- `"nsfwVariant": "photorealistic-v2"`: the NSFW counterpart. When the model picks this workflow and
-  the prompt contains an explicit word (the list is in `server/src/prompt/explicitTerms.ts`), the
-  counterpart is used instead. Set it only where the look matches, so an anime prompt is never
-  sent to a photographic workflow.
+- `"draftOf": "<id of the full workflow>"`: marks a quicker, rougher variant of that workflow. It is
+  never picked on its own; the **Quick draft** switch makes Auto use it instead of the full one. A
+  full workflow and its draft should offer the same LoRA ids (the server logs a warning when they
+  differ).
+- `"nsfwVariant": "<id of the NSFW workflow>"`: the NSFW counterpart. When the model picks this
+  workflow and the prompt contains an explicit word (the list is in
+  `server/src/prompt/explicitTerms.ts`), the counterpart is used instead. Set it only where the look
+  matches, so a drawing prompt is never sent to a photographic workflow.
 
 An NSFW workflow is offered only to someone who has switched NSFW on, and the model's pick of one
 stands only if the prompt contains an explicit term. Pictures attached next to the prompt narrow the

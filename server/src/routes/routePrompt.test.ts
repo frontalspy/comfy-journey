@@ -14,12 +14,12 @@ async function addRoutableWorkflows(h: Harness): Promise<void> {
   const source = JSON.parse(fs.readFileSync(path.join(FIXTURE, "manifest.json"), "utf8"));
   const variants = [
     {
-      id: "route-general",
+      id: "route-default",
       useWhen: "all-round images",
       routeDefault: true,
       nsfwVariant: "route-spicy",
     },
-    { id: "route-anime", useWhen: "anime and manga looks" },
+    { id: "route-alt", useWhen: "ink drawings and sketches" },
     { id: "route-spicy", useWhen: "explicit photographs", nsfw: true },
   ];
   for (const variant of variants) {
@@ -67,28 +67,28 @@ describe("POST /api/prompt/route", () => {
   it("is off when no language model is configured", async () => {
     harness = await createHarness({ start: false });
     await addRoutableWorkflows(harness);
-    const res = await route(asUser(harness, ALICE), "an anime girl");
+    const res = await route(asUser(harness, ALICE), "an ink drawing of an owl");
     expect(res.status).toBe(404);
     expect(res.body.error).toMatch(/not set up/);
   });
 
   it("returns the workflow the model picked, and shows the model only ids and routing lines", async () => {
-    const { alice, fake } = await setup(pick("route-anime"));
-    const res = await route(alice, "an anime girl on a rooftop");
+    const { alice, fake } = await setup(pick("route-alt"));
+    const res = await route(alice, "an ink drawing of an owl on a rooftop");
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ workflowId: "route-anime", modifierIds: [], source: "model" });
+    expect(res.body).toEqual({ workflowId: "route-alt", modifierIds: [], source: "model" });
 
     const messages = fake.calls[0]?.body.messages as { role: string; content: string }[];
-    expect(messages[1]).toEqual({ role: "user", content: "an anime girl on a rooftop" });
+    expect(messages[1]).toEqual({ role: "user", content: "an ink drawing of an owl on a rooftop" });
     const shown = messages[0]?.content ?? "";
-    expect(shown).toContain("route-anime: anime and manga looks");
+    expect(shown).toContain("route-alt: ink drawings and sketches");
     expect(shown).not.toContain("route-spicy");
     expect(shown).not.toMatch(/nsfw|safetensors|nodeId/i);
   });
 
   it("falls back to the mode's default on a slow, broken or unusable answer", async () => {
     for (const answer of [
-      json(200, completion("I would use the anime one.")),
+      json(200, completion("I would use the alt one.")),
       json(200, completion('{"workflow":"not-a-workflow"}')),
       json(500, {}),
     ] satisfies Answer[]) {
@@ -96,7 +96,7 @@ describe("POST /api/prompt/route", () => {
       const res = await route(alice, "something");
       expect(res.status).toBe(200);
       expect(res.body).toEqual({
-        workflowId: "route-general",
+        workflowId: "route-default",
         modifierIds: [],
         source: "fallback",
       });
@@ -109,7 +109,7 @@ describe("POST /api/prompt/route", () => {
   it("never offers the NSFW workflow until NSFW is on", async () => {
     const { alice } = await setup(pick("route-spicy"));
     const res = await route(alice, "a nude woman, photo");
-    expect(res.body).toMatchObject({ workflowId: "route-general", source: "fallback" });
+    expect(res.body).toMatchObject({ workflowId: "route-default", source: "fallback" });
   });
 
   it("keeps an NSFW pick only when the prompt has an explicit term", async () => {
@@ -122,42 +122,42 @@ describe("POST /api/prompt/route", () => {
 
     const without = await setup(pick("route-spicy"), { nsfwVisible: true });
     const ordinary = await route(without.alice, "a woman in a bikini on a beach, photo");
-    expect(ordinary.body).toMatchObject({ workflowId: "route-general", source: "fallback" });
+    expect(ordinary.body).toMatchObject({ workflowId: "route-default", source: "fallback" });
     expect(without.fake.calls).toHaveLength(2); // asked again without the NSFW workflow
   });
 
   it("moves a pick to its NSFW twin when the prompt has an explicit word and NSFW is on", async () => {
-    const on = await setup(pick("route-general"), { nsfwVisible: true });
+    const on = await setup(pick("route-default"), { nsfwVisible: true });
     const sexy = await route(on.alice, "a sexy warlock, photo");
     expect(sexy.body).toMatchObject({ workflowId: "route-spicy", source: "model" });
     const plain = await route(on.alice, "a woman in a bikini on a beach, photo");
-    expect(plain.body).toMatchObject({ workflowId: "route-general", source: "model" });
+    expect(plain.body).toMatchObject({ workflowId: "route-default", source: "model" });
     await harness?.close();
     await upstream?.close();
 
-    const off = await setup(pick("route-general"));
+    const off = await setup(pick("route-default"));
     const hidden = await route(off.alice, "a sexy warlock, photo");
-    expect(hidden.body).toMatchObject({ workflowId: "route-general", source: "model" });
+    expect(hidden.body).toMatchObject({ workflowId: "route-default", source: "model" });
   });
 
   it("answers 404 when nothing can run for the request", async () => {
-    const { alice } = await setup(pick("route-anime"));
+    const { alice } = await setup(pick("route-alt"));
     expect((await route(alice, "a clip", { mode: "video" })).status).toBe(404);
     expect((await route(alice, "edit this", { imageCount: 3 })).status).toBe(404);
   });
 
   it("rejects a malformed request", async () => {
-    const { alice } = await setup(pick("route-anime"));
+    const { alice } = await setup(pick("route-alt"));
     expect((await alice.post("/api/prompt/route").send({ prompt: "x" })).status).toBe(400);
     expect((await route(alice, "x", { extra: true })).status).toBe(400);
   });
 
   it("has its own rate limit, separate from Enhance", async () => {
-    const { alice } = await setup(pick("route-anime"));
+    const { alice } = await setup(pick("route-alt"));
     for (let i = 0; i < LIMITS.promptRouteRateLimit.hits; i += 1) {
-      expect((await route(alice, "an anime girl")).status).toBe(200);
+      expect((await route(alice, "an ink drawing of an owl")).status).toBe(200);
     }
-    expect((await route(alice, "an anime girl")).status).toBe(429);
+    expect((await route(alice, "an ink drawing of an owl")).status).toBe(429);
     expect((await alice.post("/api/prompt/enhance").send({ prompt: "a fox" })).status).not.toBe(
       429,
     );

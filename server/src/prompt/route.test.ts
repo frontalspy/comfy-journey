@@ -88,24 +88,22 @@ describe("workflowsForModel", () => {
 });
 
 describe("parseWorkflowId", () => {
-  const allowed = new Set(["anime", "photorealistic", "photorealistic-v2"]);
+  const allowed = new Set(["alpha", "beta", "beta-nsfw"]);
 
   it("reads the JSON answer, fenced or not, and ignores thinking", () => {
-    expect(parseWorkflowId('{"workflow":"anime"}', allowed)).toBe("anime");
-    expect(parseWorkflowId('```json\n{"workflow": "Anime"}\n```', allowed)).toBe("anime");
-    expect(parseWorkflowId('<think>photorealistic?</think>{"workflow":"anime"}', allowed)).toBe(
-      "anime",
-    );
+    expect(parseWorkflowId('{"workflow":"alpha"}', allowed)).toBe("alpha");
+    expect(parseWorkflowId('```json\n{"workflow": "Alpha"}\n```', allowed)).toBe("alpha");
+    expect(parseWorkflowId('<think>beta?</think>{"workflow":"alpha"}', allowed)).toBe("alpha");
   });
 
   it("accepts a bare id and exact matches only", () => {
-    expect(parseWorkflowId('"photorealistic-v2"', allowed)).toBe("photorealistic-v2");
-    expect(parseWorkflowId("photorealistic", allowed)).toBe("photorealistic");
-    expect(parseWorkflowId("I would use anime here", allowed)).toBeUndefined();
+    expect(parseWorkflowId('"beta-nsfw"', allowed)).toBe("beta-nsfw");
+    expect(parseWorkflowId("beta", allowed)).toBe("beta");
+    expect(parseWorkflowId("I would use alpha here", allowed)).toBeUndefined();
   });
 
   it("rejects ids that are not allowed and broken JSON", () => {
-    expect(parseWorkflowId('{"workflow":"general"}', allowed)).toBeUndefined();
+    expect(parseWorkflowId('{"workflow":"gamma"}', allowed)).toBeUndefined();
     expect(parseWorkflowId('{"workflow":', allowed)).toBeUndefined();
     expect(parseWorkflowId("", allowed)).toBeUndefined();
   });
