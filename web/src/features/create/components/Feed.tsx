@@ -1,3 +1,4 @@
+import type { PublicWorkflow } from "@comfy/shared";
 import { useMemo } from "react";
 import { EmptyState } from "../../../components/EmptyState";
 import { QueryBoundary } from "../../../components/QueryBoundary";
@@ -11,10 +12,12 @@ import { useImages } from "../../media/hooks/useImages";
 import { useWorkflows } from "../../workflows/hooks/useWorkflows";
 import { buildFeed, type FeedGroup } from "../feedModel";
 import { useDismissedJobs } from "../hooks/useDismissedJobs";
+import { useEditRun } from "../hooks/useEditRun";
+import { type MediaMode, modeOfKind } from "../mediaMode";
 import { FeedRow } from "./FeedRow";
 
-/** The newest-first result feed under the prompt bar. */
-export function Feed() {
+/** The newest-first feed of the current mode (images or videos) under the prompt bar. */
+export function Feed({ mode }: { mode: MediaMode }) {
   const jobs = useJobs();
   const gallery = useImages({});
   const workflows = useWorkflows().data;
@@ -22,15 +25,16 @@ export function Feed() {
   const { openLightbox } = useLightbox();
   const createJob = useCreateJob();
   const deleteJob = useDeleteJob();
+  const { canEdit, editRun, canRunFullQuality, runFullQuality } = useEditRun();
   const { dismissed, dismiss } = useDismissedJobs();
 
   // The remembered requests are re-read whenever the job list changes (a new job stores its own first).
   const groups = useMemo(
     () =>
       buildFeed(jobs.data ?? [], gallery.images, readJobMeta(), Date.now()).filter(
-        (group) => !dismissed.has(group.jobId),
+        (group) => !dismissed.has(group.jobId) && groupMode(group, workflows) === mode,
       ),
-    [jobs.data, gallery.images, dismissed],
+    [jobs.data, gallery.images, dismissed, workflows, mode],
   );
 
   const sentinel = useLoadMoreSentinel(
@@ -83,6 +87,10 @@ export function Feed() {
               onRetry={retry}
               onDismiss={dismiss}
               onDeleteRun={deleteRun}
+              canEdit={canEdit(group)}
+              onEditRun={editRun}
+              canRunFullQuality={canRunFullQuality(group)}
+              onRunFullQuality={runFullQuality}
             />
           ))}
         </ul>
@@ -96,4 +104,13 @@ export function Feed() {
       ) : null}
     </QueryBoundary>
   );
+}
+
+/** A run is a video run if its workflow is a video one or it made videos; unknown counts as images. */
+function groupMode(group: FeedGroup, workflows: PublicWorkflow[] | undefined): MediaMode {
+  const first = group.images[0];
+  if (first) return first.kind;
+  const workflowId = group.job?.workflowId ?? group.meta?.workflowId;
+  const kind = workflows?.find((workflow) => workflow.id === workflowId)?.kind;
+  return kind ? modeOfKind(kind) : "image";
 }

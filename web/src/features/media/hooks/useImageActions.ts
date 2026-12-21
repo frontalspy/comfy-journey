@@ -7,6 +7,7 @@ import { useCreateFormState } from "../../create/hooks/CreateFormProvider";
 import { useCreateJob } from "../../jobs/hooks/useJobMutations";
 import { useNsfwVisible } from "../../settings/hooks/useSettings";
 import { useWorkflows } from "../../workflows/hooks/useWorkflows";
+import { workflowProblem } from "../../workflows/workflowProblem";
 import { useImageMutations } from "./useImageMutations";
 
 export interface ImageActions {
@@ -36,13 +37,7 @@ export function useImageActions(): ImageActions {
   const selectableWorkflow = useCallback(
     (image: AppImage): PublicWorkflow | undefined => {
       const workflow = workflows?.find((candidate) => candidate.id === image.workflowId);
-      const problem = !workflow
-        ? "That workflow is no longer installed."
-        : workflow.nsfw && !nsfwVisible
-          ? "That workflow is hidden. Turn on NSFW content in Settings to use it."
-          : !workflow.available
-            ? `That workflow needs attention: ${workflow.unavailableReason ?? "unavailable"}.`
-            : undefined;
+      const problem = workflowProblem(workflow, nsfwVisible);
       if (problem) notify(problem, "error");
       return problem ? undefined : workflow;
     },

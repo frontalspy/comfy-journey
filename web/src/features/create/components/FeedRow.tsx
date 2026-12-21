@@ -15,6 +15,12 @@ interface FeedRowProps {
   onRetry: (group: FeedGroup) => void;
   onDismiss: (jobId: string) => void;
   onDeleteRun: (group: FeedGroup) => void;
+  /** Whether the run has a prompt that can be loaded back into the form. */
+  canEdit: boolean;
+  onEditRun: (group: FeedGroup) => void;
+  /** Whether a quick-draft run can be re-made on its full-quality workflow. */
+  canRunFullQuality: boolean;
+  onRunFullQuality: (group: FeedGroup) => void;
   /** The first row loads its images eagerly; the rest lazily. */
   first: boolean;
 }
@@ -31,6 +37,10 @@ export function FeedRow({
   onRetry,
   onDismiss,
   onDeleteRun,
+  canEdit,
+  onEditRun,
+  canRunFullQuality,
+  onRunFullQuality,
   first,
 }: FeedRowProps) {
   const { job, meta, images } = group;
@@ -52,6 +62,21 @@ export function FeedRow({
             <span className="chip">
               {first4.width}×{first4.height}
             </span>
+          ) : null}
+          {canEdit && !active ? (
+            <button type="button" className="btn btn-small" onClick={() => onEditRun(group)}>
+              <Icon name="edit" size={16} /> Edit
+            </button>
+          ) : null}
+          {canRunFullQuality && !active ? (
+            <button
+              type="button"
+              className="btn btn-small"
+              title="Loads this prompt into the full-quality workflow with a new seed"
+              onClick={() => onRunFullQuality(group)}
+            >
+              <Icon name="create" size={16} /> Full quality
+            </button>
           ) : null}
           {!active && (job || images.length > 0) ? (
             <ConfirmButton
