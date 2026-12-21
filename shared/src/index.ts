@@ -84,6 +84,14 @@ const modifierChoiceShape = {
   triggerWords: z.array(z.string().max(80)).max(20).optional(),
   /** Hidden, like an nsfw workflow, unless NSFW content is switched on. */
   nsfw: z.boolean().optional(),
+  /**
+   * The strength this LoRA works best at. Used instead of the workflow's default whenever it is
+   * added automatically (trigger words, the prompt router) and when picked by hand; kept within
+   * the workflow's strength range.
+   */
+  strength: z.number().optional(),
+  /** Usage notes the prompt router reads when choosing, e.g. "clashes with the detail slider". */
+  tips: z.string().max(300).optional(),
 };
 const modifiersShape = {
   ...paramBase,
@@ -412,12 +420,13 @@ export type RoutePromptRequest = z.infer<typeof routePromptRequestSchema>;
 
 /**
  * The chosen workflow (never a quick-draft variant) and LoRAs the model thinks fit beyond the
- * workflow's defaults. `source` is "fallback" when the model was slow, offline or gave no usable
- * answer, and the mode's default workflow was used instead.
+ * workflow's defaults, each with the strength it recommends (the LoRA's own, else the workflow's
+ * default). `source` is "fallback" when the model was slow, offline or gave no usable answer, and
+ * the mode's default workflow was used instead.
  */
 export const routePromptResponseSchema = z.object({
   workflowId: workflowIdSchema,
-  modifierIds: z.array(z.string()),
+  modifiers: z.array(z.object({ id: z.string(), strength: z.number() })),
   source: z.enum(["model", "fallback"]),
 });
 export type RoutePromptResponse = z.infer<typeof routePromptResponseSchema>;

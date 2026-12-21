@@ -76,7 +76,7 @@ describe("POST /api/prompt/route", () => {
     const { alice, fake } = await setup(pick("route-alt"));
     const res = await route(alice, "an ink drawing of an owl on a rooftop");
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ workflowId: "route-alt", modifierIds: [], source: "model" });
+    expect(res.body).toEqual({ workflowId: "route-alt", modifiers: [], source: "model" });
 
     const messages = fake.calls[0]?.body.messages as { role: string; content: string }[];
     expect(messages[1]).toEqual({ role: "user", content: "an ink drawing of an owl on a rooftop" });
@@ -97,7 +97,7 @@ describe("POST /api/prompt/route", () => {
       expect(res.status).toBe(200);
       expect(res.body).toEqual({
         workflowId: "route-default",
-        modifierIds: [],
+        modifiers: [],
         source: "fallback",
       });
       expect(harness?.warnings.join("\n")).toMatch(/\[route\] used the default workflow: /);
@@ -161,5 +161,87 @@ describe("POST /api/prompt/route", () => {
     expect((await alice.post("/api/prompt/enhance").send({ prompt: "a fox" })).status).not.toBe(
       429,
     );
+  });
+});
+
+const MODS_FIXTURE = path.resolve(import.meta.dirname, "../test/fixtures/fixture-modifiers");
+
+describe("POST /api/prompt/route LoRAs", () => {
+  async function setupMods(secondAnswer: string) {
+    let call = 0;
+    const answer: Answer = (res, req) =>
+      json(
+        200,
+        completion(call++ === 0 ? JSON.stringify({ workflow: "route-mods" }) : secondAnswer),
+      )(res, req);
+    const fake = await startFakeLlm(answer);
+    const h = await createHarness({
+      start: false,
+      llm: { url: fake.url, apiKey: undefined, model: "test-model", timeoutMs: 5_000 },
+    });
+    upstream = fake;
+    harness = h;
+    const source = JSON.parse(fs.readFileSync(path.join(MODS_FIXTURE, "manifest.json"), "utf8"));
+    const params = source.params.map((param: { type: string }) =>
+      param.type === "modifiers"
+        ? {
+            ...param,
+            maxCount: 3,
+            choices: [
+              {
+                value: "alpha",
+                label: "Alpha",
+                file: "a.safetensors",
+                strength: 0.6,
+                tips: "Works best below 0.7",
+              },
+              { value: "beta", label: "Beta", file: "b.safetensors" },
+              { value: "gamma", label: "Gamma", file: "c.safetensors", strength: 3 },
+            ],
+          }
+        : param,
+    );
+    const dir = path.join(h.services.config.workflowsDir, "route-mods");
+    fs.cpSync(MODS_FIXTURE, dir, { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, "manifest.json"),
+      JSON.stringify({
+        ...source,
+        id: "route-mods",
+        params,
+        useWhen: "anything",
+        routeDefault: true,
+      }),
+    );
+    // A workflow with LoRAs is only ready when ComfyUI lists the files.
+    h.comfy.objectInfo.ImageScaleBy = { input: { required: {} } };
+    h.comfy.objectInfo.PreviewImage = { input: { required: {} } };
+    h.comfy.objectInfo.LoraLoader = {
+      input: { required: { lora_name: [["a.safetensors", "b.safetensors", "c.safetensors"]] } },
+    };
+    await h.services.ctx.registry.refresh();
+    const entry = h.services.ctx.registry.list().find((w) => w.id === "route-mods");
+    if (!entry?.available) throw new Error(`route-mods not ready: ${entry?.unavailableReason}`);
+    return { alice: asUser(h, ALICE), fake };
+  }
+
+  it("returns each pick with its recommended strength, within the workflow's range", async () => {
+    const { alice } = await setupMods('["alpha", "beta", "gamma"]');
+    const res = await route(alice, "a lighthouse");
+    expect(res.status).toBe(200);
+    expect(res.body.modifiers).toEqual([
+      { id: "alpha", strength: 0.6 }, // the LoRA's own
+      { id: "beta", strength: 0.5 }, // none of its own: the workflow's default
+      { id: "gamma", strength: 1.5 }, // asked for 3, kept to the range
+    ]);
+  });
+
+  it("shows the model each LoRA's tips, and nothing about files", async () => {
+    const { alice, fake } = await setupMods("[]");
+    await route(alice, "a lighthouse");
+    const second = fake.calls[1]?.body.messages as { role: string; content: string }[];
+    const shown = second[0]?.content ?? "";
+    expect(shown).toContain("Works best below 0.7");
+    expect(shown).not.toContain("safetensors");
   });
 });

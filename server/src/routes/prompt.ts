@@ -11,7 +11,7 @@ import type { LlmConfig } from "../config.js";
 import { HttpError, NotFoundError, parseBody } from "../core/kit/index.js";
 import { enhancePrompt } from "../prompt/enhance.js";
 import { routeCandidates, routeWorkflow } from "../prompt/route.js";
-import { choicesForModel, suggestModifiers } from "../prompt/suggest.js";
+import { choicesForModel, suggestModifiers, withRecommendedStrengths } from "../prompt/suggest.js";
 import type { AppServices } from "../services.js";
 import { ownerOf } from "./helpers.js";
 import { readSettings } from "./settings.js";
@@ -105,23 +105,23 @@ export function promptRoutes(services: AppServices): Router {
 
     // LoRAs beyond the workflow's defaults; skipped when the model already failed once.
     const param = routed.manifest.params.find((p) => p.type === "modifiers");
-    let modifierIds: string[] = [];
+    let modifiers: { id: string; strength: number }[] = [];
     if (routed.source === "model" && param?.type === "modifiers") {
       const choices = choicesForModel(param.choices, nsfwVisible);
       const already = new Set(param.default.map((chosen) => chosen.id));
-      modifierIds = await askModel(res, "route", (cancel) =>
+      modifiers = await askModel(res, "route", (cancel) =>
         suggestModifiers(
           { ...llm, timeoutMs: Math.min(llm.timeoutMs, 5_000) },
           { prompt: input.prompt, choices, maxCount: param.maxCount },
           cancel,
         ),
       )
-        .then((ids) => ids.filter((id) => !already.has(id)))
+        .then((ids) => withRecommendedStrengths(param, ids).filter((m) => !already.has(m.id)))
         .catch(() => []);
     }
     res.json({
       workflowId: routed.manifest.id,
-      modifierIds,
+      modifiers,
       source: routed.source,
     } satisfies RoutePromptResponse);
   });

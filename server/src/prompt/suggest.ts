@@ -13,6 +13,7 @@ export interface ChoiceForModel {
   label: string;
   description?: string;
   triggerWords?: string[];
+  tips?: string;
 }
 
 /** The choices this person may be offered, stripped to what the model is told. */
@@ -22,18 +23,32 @@ export function choicesForModel(
 ): ChoiceForModel[] {
   return choices
     .filter((choice) => nsfwVisible || !choice.nsfw)
-    .map(({ value, label, description, triggerWords }) => ({
+    .map(({ value, label, description, triggerWords, tips }) => ({
       value,
       label,
       description,
       triggerWords,
+      tips,
     }));
+}
+
+/** Each id with the strength its LoRA recommends (else the workflow's default), within the range. */
+export function withRecommendedStrengths(
+  param: Extract<PublicParam, { type: "modifiers" }>,
+  ids: readonly string[],
+): { id: string; strength: number }[] {
+  const { min, max, default: base } = param.strength;
+  return ids.map((id) => {
+    const wanted = param.choices.find((choice) => choice.value === id)?.strength ?? base;
+    return { id, strength: Math.min(max, Math.max(min, wanted)) };
+  });
 }
 
 function systemPrompt(choices: readonly ChoiceForModel[], maxCount: number): string {
   return [
     "You pick add-ons (LoRAs) for an image generation prompt.",
     `Pick the ones that clearly fit the user's prompt, at most ${maxCount}.`,
+    "Each add-on may have tips: follow them, for example do not pick two add-ons that a tip says clash.",
     'Answer with a JSON array of their values only, for example ["a-value"]. If none fit, answer [].',
     "Use only values from this list:",
     JSON.stringify(choices),
