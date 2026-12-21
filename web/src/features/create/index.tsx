@@ -11,7 +11,13 @@ import { SettingsDialog } from "./components/SettingsDialog";
 import { type FormValues, promptText, splitParams } from "./formValues";
 import { useCreateForm } from "./hooks/useCreateForm";
 import { useTriggerWords } from "./hooks/useTriggerWords";
-import { firstWorkflowOfMode, MEDIA_MODES, type MediaMode, modeOfKind } from "./mediaMode";
+import {
+  firstWorkflowOfMode,
+  MEDIA_MODES,
+  type MediaMode,
+  modeHasDraft,
+  modeOfKind,
+} from "./mediaMode";
 
 /** Create: the prompt bar pinned on top, the result feed below. */
 export function CreateScreen() {
@@ -74,6 +80,11 @@ export function CreateScreen() {
               onAttachedIdsChange={form.setAttachments}
               mode={bothModes ? mode : undefined}
               onModeChange={switchMode}
+              attachBlockedReason={
+                form.quickDraft && modeHasDraft(form.workflows, mode)
+                  ? "Quick draft makes videos from text only"
+                  : undefined
+              }
             />
           )}
           <QuickDraftChip

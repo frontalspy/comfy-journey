@@ -22,6 +22,11 @@ export function firstWorkflowOfMode(
   return ofMode.find((workflow) => workflow.available) ?? ofMode[0];
 }
 
+/** Whether the mode has any quick-draft workflow, so the Quick draft chip applies. */
+export function modeHasDraft(workflows: readonly PublicWorkflow[], mode: MediaMode): boolean {
+  return workflows.some((workflow) => workflow.draftOf && modeOfKind(workflow.kind) === mode);
+}
+
 /** The other half of a full / quick-draft pair, if the workflow has one. */
 export function draftPartner(
   workflows: readonly PublicWorkflow[],

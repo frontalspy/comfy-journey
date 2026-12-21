@@ -1,5 +1,5 @@
 import type { PublicWorkflow } from "@comfy/shared";
-import { type MediaMode, modeOfKind } from "../mediaMode";
+import { type MediaMode, modeHasDraft } from "../mediaMode";
 
 interface QuickDraftChipProps {
   workflows: PublicWorkflow[];
@@ -16,17 +16,14 @@ export function QuickDraftChip({
   quickDraft,
   onQuickDraftChange,
 }: QuickDraftChipProps) {
-  const hasDraft = workflows.some(
-    (workflow) => workflow.draftOf && modeOfKind(workflow.kind) === mode,
-  );
-  if (!hasDraft) return null;
+  if (!modeHasDraft(workflows, mode)) return null;
   return (
     <div className="workflow-pick">
       <button
         type="button"
         className="chip"
         aria-pressed={quickDraft}
-        title="Faster and rougher: for trying ideas quickly"
+        title="Faster and rougher, from text only: for trying ideas quickly"
         onClick={() => onQuickDraftChange(!quickDraft)}
       >
         Quick draft

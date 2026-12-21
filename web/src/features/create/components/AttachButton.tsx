@@ -7,10 +7,16 @@ import { MAX_ATTACHMENTS } from "../attachments";
 interface AttachButtonProps {
   attachedIds: string[];
   onAttachedIdsChange: (ids: string[]) => void;
+  /** When set, attaching is off and this is why (shown as the tooltip). */
+  blockedReason?: string;
 }
 
 /** Adds reference pictures from the prompt bar; Auto picks a workflow that can use them. */
-export function AttachButton({ attachedIds, onAttachedIdsChange }: AttachButtonProps) {
+export function AttachButton({
+  attachedIds,
+  onAttachedIdsChange,
+  blockedReason,
+}: AttachButtonProps) {
   const { notify } = useToast();
   const [uploading, setUploading] = useState(false);
   const full = attachedIds.length >= MAX_ATTACHMENTS;
@@ -34,7 +40,11 @@ export function AttachButton({ attachedIds, onAttachedIdsChange }: AttachButtonP
   return (
     <label
       className="icon-btn"
-      title={full ? "That is the most pictures you can attach" : "Attach reference pictures"}
+      title={
+        blockedReason ??
+        (full ? "That is the most pictures you can attach" : "Attach reference pictures")
+      }
+      aria-disabled={blockedReason ? true : undefined}
     >
       <Icon name="upload" />
       <span className="sr-only">
@@ -45,7 +55,7 @@ export function AttachButton({ attachedIds, onAttachedIdsChange }: AttachButtonP
         type="file"
         accept="image/png,image/jpeg,image/webp"
         multiple
-        disabled={uploading || full}
+        disabled={uploading || full || Boolean(blockedReason)}
         onChange={(event) => {
           void upload(event.target.files);
           event.target.value = "";

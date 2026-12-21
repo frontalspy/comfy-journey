@@ -128,6 +128,15 @@ describe("Auto routing on Create", () => {
     expect(form().values.prompt).toBe("a fox");
   });
 
+  it("lets go of attached pictures when Quick draft is turned on", () => {
+    const form = setup([exampleWorkflow], { routerReady: true });
+    act(() => form().setAttachments(["pic-1", "pic-2"]));
+    act(() => form().setQuickDraft(false));
+    expect(form().attachments).toEqual(["pic-1", "pic-2"]);
+    act(() => form().setQuickDraft(true));
+    expect(form().attachments).toEqual([]);
+  });
+
   it("ignores a second press of Create while the router is still answering", async () => {
     let answer: (value: ReturnType<typeof route>) => void = () => {};
     vi.spyOn(comfyApi, "routePrompt").mockReturnValue(new Promise((resolve) => (answer = resolve)));

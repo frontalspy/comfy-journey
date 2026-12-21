@@ -1,5 +1,5 @@
 import type { PublicWorkflow, RoutePromptResponse } from "@comfy/shared";
-import { fillPictures, pictureCapacity } from "./attachments";
+import { fillPictures } from "./attachments";
 import { carryValues, type FormValues, promptText } from "./formValues";
 import { draftPartner } from "./mediaMode";
 import {
@@ -15,20 +15,15 @@ export interface RoutedForm {
   values: FormValues;
 }
 
-/**
- * The workflow the route result points at, or its quick-draft partner when drafts are wanted and
- * the partner can take the attached pictures (otherwise the pictures win and the full one is used).
- */
+/** The workflow the route result points at, or its quick-draft partner when drafts are wanted. */
 export function routedWorkflow(
   route: RoutePromptResponse,
   workflows: readonly PublicWorkflow[],
   quickDraft: boolean,
-  pictureCount = 0,
 ): PublicWorkflow | undefined {
   const full = workflows.find((candidate) => candidate.id === route.workflowId);
   if (!full || full.draftOf) return undefined;
-  const draft = quickDraft ? draftPartner(workflows, full) : undefined;
-  return draft && pictureCapacity(draft) >= pictureCount ? draft : full;
+  return (quickDraft ? draftPartner(workflows, full) : undefined) ?? full;
 }
 
 /**
@@ -78,12 +73,7 @@ export function applyRoute(input: {
   /** Pictures attached in the prompt bar, placed into the routed workflow's picture slots. */
   attachments?: readonly string[];
 }): RoutedForm | undefined {
-  const target = routedWorkflow(
-    input.route,
-    input.workflows,
-    input.quickDraft,
-    input.attachments?.length ?? 0,
-  );
+  const target = routedWorkflow(input.route, input.workflows, input.quickDraft);
   if (!target?.available) return undefined;
   const carried =
     target.id === input.current.id

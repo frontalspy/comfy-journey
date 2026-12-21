@@ -25,6 +25,8 @@ interface PromptBarProps {
   /** The Images / Videos switch inside the box; left out when only one kind is installed. */
   mode?: MediaMode;
   onModeChange?: (mode: MediaMode) => void;
+  /** When set, attaching pictures is off and this says why (Quick draft takes text only). */
+  attachBlockedReason?: string;
 }
 
 export function PromptBar({
@@ -42,6 +44,7 @@ export function PromptBar({
   onAttachedIdsChange,
   mode,
   onModeChange,
+  attachBlockedReason,
 }: PromptBarProps) {
   const hintId = useId();
   // With a mouse, Enter sends; on touch it types a newline and the Create button sends.
@@ -92,7 +95,11 @@ export function PromptBar({
             <Icon name="close" />
           </button>
         ) : null}
-        <AttachButton attachedIds={attachedIds} onAttachedIdsChange={onAttachedIdsChange} />
+        <AttachButton
+          attachedIds={attachedIds}
+          onAttachedIdsChange={onAttachedIdsChange}
+          blockedReason={attachBlockedReason}
+        />
         <button
           type="button"
           className="icon-btn"

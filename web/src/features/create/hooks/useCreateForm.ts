@@ -245,6 +245,8 @@ export function useCreateForm(): CreateForm {
 
   function setQuickDraft(quickDraft: boolean): void {
     state.setQuickDraft(quickDraft);
+    // A quick draft is made from text only, so pictures attached so far are let go.
+    if (quickDraft) state.setAttachments([]);
     const partner = workflow ? draftPartner(workflows, workflow) : undefined;
     // Only a workflow of the other kind has anything to switch to.
     if (partner && Boolean(partner.draftOf) === quickDraft) selectWorkflow(partner.id);
