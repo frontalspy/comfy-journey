@@ -50,7 +50,14 @@ describe("image listing", () => {
     expect((await alice.get("/api/images?limit=0")).status).toBe(400);
   });
 
+  it("refuses an nsfw workflow until the person has switched nsfw on", async () => {
+    const res = await alice.post("/api/jobs").send({ workflowId: "fixture-nsfw", values: {} });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/unknown workflow/i);
+  });
+
   it("flags images from an nsfw workflow and filters on it", async () => {
+    await alice.put("/api/settings").send({ nsfwVisible: true });
     await runToDone(alice);
     const job = await submitJob(alice, { workflowId: "fixture-nsfw", values: {} });
     await waitForStatus(alice, job.id, "done");

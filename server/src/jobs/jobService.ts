@@ -5,6 +5,7 @@ import type { AppDatabase } from "../db/client.js";
 import { getOwnedImage, imageIdsForJob } from "../images/imageRepo.js";
 import { deleteOwnedImage } from "../images/imageService.js";
 import { LIMITS } from "../limits.js";
+import { readSettings } from "../routes/settings.js";
 import type { WorkflowRegistry } from "../workflows/registry.js";
 import { buildValuesSchema } from "../workflows/valuesSchema.js";
 import type { JobContext } from "./jobContext.js";
@@ -77,6 +78,10 @@ export class JobService {
     if (!workflow) throw new BadRequestError("Unknown workflow");
     if (!workflow.available) throw new ConflictError("This workflow is not available right now");
     const { manifest } = workflow.loaded;
+    // Same answer as for a workflow that does not exist, so the id of a hidden one is not revealed.
+    if (manifest.nsfw && !(await readSettings(this.db, ownerId)).nsfwVisible) {
+      throw new BadRequestError("Unknown workflow");
+    }
     if (derived && !KINDS_FOR_ACTION[derived.action].includes(manifest.kind)) {
       throw new BadRequestError(`This workflow cannot be used to ${derived.action} an image`);
     }
