@@ -13,6 +13,9 @@ import {
   jobSchema,
   type PublicWorkflow,
   publicWorkflowSchema,
+  type RoutePromptRequest,
+  type RoutePromptResponse,
+  routePromptResponseSchema,
   type SuggestModifiersRequest,
   type SuggestModifiersResponse,
   type SystemStatus,
@@ -56,6 +59,11 @@ export const comfyApi = {
 
   enhancePrompt: (body: EnhancePromptRequest): Promise<EnhancePromptResponse> =>
     requestJson("/api/prompt/enhance", enhancePromptResponseSchema, {
+      method: "POST",
+      ...jsonBody(body),
+    }),
+  routePrompt: (body: RoutePromptRequest): Promise<RoutePromptResponse> =>
+    requestJson("/api/prompt/route", routePromptResponseSchema, {
       method: "POST",
       ...jsonBody(body),
     }),

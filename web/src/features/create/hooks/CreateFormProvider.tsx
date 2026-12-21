@@ -13,6 +13,8 @@ interface StoredForm {
   workflowId: string | null;
   /** Per workflow, the raw remembered values; validated against the workflow when read. */
   values: Record<string, Record<string, unknown>>;
+  /** Whether Auto routing should use a workflow's quick-draft variant, where it has one. */
+  quickDraft: boolean;
 }
 
 const KEY = "comfy.createForm";
@@ -33,7 +35,11 @@ function validate(raw: unknown): StoredForm | undefined {
         values[id] = Object.fromEntries(Object.entries(entry).filter(([key]) => key !== "prompt"));
     }
   }
-  return { workflowId: typeof raw.workflowId === "string" ? raw.workflowId : null, values };
+  return {
+    workflowId: typeof raw.workflowId === "string" ? raw.workflowId : null,
+    values,
+    quickDraft: raw.quickDraft === true,
+  };
 }
 
 interface CreateFormState {
@@ -41,8 +47,16 @@ interface CreateFormState {
   rememberedValues: (workflowId: string) => Record<string, unknown> | undefined;
   selectWorkflow: (workflowId: string) => void;
   setValue: (workflowId: string, paramId: string, value: unknown) => void;
-  /** Replaces a workflow's remembered values and selects it ("reuse settings"). */
-  replaceValues: (workflowId: string, values: Record<string, unknown>) => void;
+  /**
+   * Replaces a workflow's remembered values and selects it ("reuse settings", Edit, a preset).
+   * Pins the choice, so Auto routing leaves it alone for the next Create, unless `pin` is false.
+   */
+  replaceValues: (workflowId: string, values: Record<string, unknown>, pin?: boolean) => void;
+  /** True while the selected workflow was chosen by the person and Auto must not change it. */
+  pinned: boolean;
+  unpin: () => void;
+  quickDraft: boolean;
+  setQuickDraft: (quickDraft: boolean) => void;
   /**
    * Per workflow, LoRAs the person removed since its prompt started, so a trigger word does not
    * add them back. Memory for this visit only (never saved); read and changed outside render.
@@ -55,8 +69,9 @@ const CreateFormContext = createContext<CreateFormState | null>(null);
 /** Lives above the router so the prompt and settings survive moving between screens. */
 export function CreateFormProvider({ children }: { children: ReactNode }) {
   const [form, setForm] = useState<StoredForm>(
-    () => readStored(KEY, validate) ?? { workflowId: null, values: {} },
+    () => readStored(KEY, validate) ?? { workflowId: null, values: {}, quickDraft: false },
   );
+  const [pinned, setPinned] = useState(false);
   const [dismissedModifiers] = useState(() => new Map<string, Set<string>>());
 
   useEffect(() => {
@@ -78,8 +93,21 @@ export function CreateFormProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
-  const replaceValues = useCallback((workflowId: string, values: Record<string, unknown>) => {
-    setForm((current) => ({ workflowId, values: { ...current.values, [workflowId]: values } }));
+  const replaceValues = useCallback(
+    (workflowId: string, values: Record<string, unknown>, pin = true) => {
+      setForm((current) => ({
+        ...current,
+        workflowId,
+        values: { ...current.values, [workflowId]: values },
+      }));
+      setPinned(pin);
+    },
+    [],
+  );
+
+  const unpin = useCallback(() => setPinned(false), []);
+  const setQuickDraft = useCallback((quickDraft: boolean) => {
+    setForm((current) => ({ ...current, quickDraft }));
   }, []);
 
   const state = useMemo<CreateFormState>(
@@ -89,9 +117,22 @@ export function CreateFormProvider({ children }: { children: ReactNode }) {
       selectWorkflow,
       setValue,
       replaceValues,
+      pinned,
+      unpin,
+      quickDraft: form.quickDraft,
+      setQuickDraft,
       dismissedModifiers,
     }),
-    [form, selectWorkflow, setValue, replaceValues, dismissedModifiers],
+    [
+      form,
+      pinned,
+      selectWorkflow,
+      setValue,
+      replaceValues,
+      unpin,
+      setQuickDraft,
+      dismissedModifiers,
+    ],
   );
 
   return <CreateFormContext.Provider value={state}>{children}</CreateFormContext.Provider>;

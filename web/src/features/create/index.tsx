@@ -73,8 +73,9 @@ export function CreateScreen() {
           <ModeSwitch
             workflows={form.workflows}
             mode={mode}
-            workflow={workflow}
+            quickDraft={form.quickDraft}
             onSelectWorkflow={form.selectWorkflow}
+            onQuickDraftChange={form.setQuickDraft}
           />
           {system.data?.comfyui === "offline" ? (
             <p className="banner banner-bad" role="status">

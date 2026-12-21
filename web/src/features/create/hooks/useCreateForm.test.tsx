@@ -35,10 +35,19 @@ function Probe({ latest }: { latest: { form?: CreateForm } }) {
   return null;
 }
 
-function setup(workflows: PublicWorkflow[] = [exampleWorkflow]): () => CreateForm {
+function setup(
+  workflows: PublicWorkflow[] = [exampleWorkflow],
+  options: { routerReady?: boolean } = {},
+): () => CreateForm {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClient.setQueryData(WORKFLOWS_KEY, workflows);
   queryClient.setQueryData(SETTINGS_KEY, { nsfwVisible: false });
+  queryClient.setQueryData(["system"], {
+    comfyui: "up",
+    queueLength: 0,
+    gpuQueue: [],
+    promptEnhance: options.routerReady === true,
+  });
   const latest: { form?: CreateForm } = {};
   render(
     <QueryClientProvider client={queryClient}>
@@ -77,6 +86,57 @@ describe("prompt history", () => {
     expect(await submit(form, "a fox")).toBe(true);
     expect(history()).toEqual(["a fox", "an owl"]);
     expect(form().values.prompt).toBe("");
+  });
+});
+
+describe("Auto routing on Create", () => {
+  const other: PublicWorkflow = { ...exampleWorkflow, id: "other", name: "Other" };
+  const route = (workflowId: string) => ({ workflowId, modifierIds: [], source: "model" as const });
+
+  it("submits to the workflow the router chose, carrying the prompt, and shows it afterwards", async () => {
+    const routePrompt = vi.spyOn(comfyApi, "routePrompt").mockResolvedValue(route("other"));
+    const createJob = vi.spyOn(comfyApi, "createJob").mockResolvedValue(job);
+    const form = setup([exampleWorkflow, other], { routerReady: true });
+
+    expect(await submit(form, "a fox")).toBe(true);
+    expect(routePrompt).toHaveBeenCalledWith({ prompt: "a fox", mode: "image", imageCount: 0 });
+    expect(createJob.mock.calls[0]?.[0]).toMatchObject({
+      workflowId: "other",
+      values: { prompt: "a fox" },
+    });
+    expect(form().workflow?.id).toBe("other");
+  });
+
+  it("leaves a workflow the person chose alone, for one Create", async () => {
+    const routePrompt = vi.spyOn(comfyApi, "routePrompt").mockResolvedValue(route("example"));
+    const createJob = vi.spyOn(comfyApi, "createJob").mockResolvedValue(job);
+    const form = setup([exampleWorkflow, other], { routerReady: true });
+    act(() => form().setValue("prompt", "a fox"));
+    act(() =>
+      form().applyPreset({ id: "p", name: "O", workflowId: "other", values: { width: 640 } }),
+    );
+
+    expect(await submit(form, "a fox")).toBe(true);
+    expect(routePrompt).not.toHaveBeenCalled();
+    expect(createJob.mock.calls[0]?.[0]).toMatchObject({ workflowId: "other" });
+
+    routePrompt.mockClear();
+    expect(await submit(form, "an owl")).toBe(true); // the pin ended with that Create
+    expect(routePrompt).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the workflow on screen when the router fails or is not set up", async () => {
+    const routePrompt = vi.spyOn(comfyApi, "routePrompt").mockRejectedValue(new Error("down"));
+    const createJob = vi.spyOn(comfyApi, "createJob").mockResolvedValue(job);
+    const failing = setup([exampleWorkflow, other], { routerReady: true });
+    expect(await submit(failing, "a fox")).toBe(true);
+    expect(createJob.mock.calls[0]?.[0]).toMatchObject({ workflowId: "example" });
+    cleanup();
+
+    routePrompt.mockClear();
+    const off = setup([exampleWorkflow, other]);
+    expect(await submit(off, "an owl")).toBe(true);
+    expect(routePrompt).not.toHaveBeenCalled();
   });
 });
 

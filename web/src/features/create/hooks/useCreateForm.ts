@@ -1,8 +1,13 @@
 import type { PublicWorkflow } from "@comfy/shared";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
+import { comfyApi } from "../../../api/comfyApi";
 import { readStored, writeStored } from "../../../storage";
+import { useSystem } from "../../activity/hooks/useSystem";
 import { useCreateJob } from "../../jobs/hooks/useJobMutations";
+import { useNsfwVisible } from "../../settings/hooks/useSettings";
 import { useVisibleWorkflows } from "../../workflows/hooks/useWorkflows";
+import { applyRoute, type RoutedForm } from "../autoRoute";
 import {
   carryValues,
   type FormValues,
@@ -12,6 +17,7 @@ import {
   splitParams,
   valuesForSubmit,
 } from "../formValues";
+import { draftPartner, modeOfKind } from "../mediaMode";
 import {
   addToHistory,
   applyPreset,
@@ -22,6 +28,9 @@ import {
 } from "../promptLibrary";
 import { useCreateFormState } from "./CreateFormProvider";
 
+/** How long Create waits for the router before using the workflow already selected. */
+const ROUTE_WAIT_MS = 3_000;
+
 export interface CreateForm {
   workflows: PublicWorkflow[];
   workflow: PublicWorkflow | undefined;
@@ -31,6 +40,9 @@ export interface CreateForm {
   blocker: string | undefined;
   submitting: boolean;
   selectWorkflow: (workflowId: string) => void;
+  /** Whether Auto uses quick-draft workflows; changing it also moves the form to the partner. */
+  quickDraft: boolean;
+  setQuickDraft: (quickDraft: boolean) => void;
   setValue: (paramId: string, value: unknown) => void;
   /** Starts a job with the current values. Resolves true when the server accepted it. */
   submit: () => Promise<boolean>;
@@ -43,6 +55,10 @@ export function useCreateForm(): CreateForm {
   const { workflows, isPending, error } = useVisibleWorkflows();
   const state = useCreateFormState();
   const createJob = useCreateJob();
+  const queryClient = useQueryClient();
+  const nsfwVisible = useNsfwVisible();
+  // The router needs the language model, which the server reports as "prompt help".
+  const routerReady = useSystem().data?.promptEnhance === true;
 
   const workflow = useMemo(() => {
     const usable = workflows.filter((candidate) => candidate.available);
@@ -70,25 +86,67 @@ export function useCreateForm(): CreateForm {
       : (workflow.unavailableReason ?? "This workflow is not available.")
     : "No workflow is available.";
 
+  /** What the router chose for this prompt, or undefined when it is slow, off or unusable. */
+  const routeFor = useCallback(
+    async (current: PublicWorkflow, currentValues: FormValues): Promise<RoutedForm | undefined> => {
+      const prompt = promptText(current, currentValues).trim();
+      if (!prompt) return undefined;
+      const body = { prompt, mode: modeOfKind(current.kind), imageCount: 0 };
+      const timeout = new Promise<undefined>((resolve) => setTimeout(resolve, ROUTE_WAIT_MS));
+      const route = await Promise.race([
+        queryClient.fetchQuery({
+          queryKey: ["route", body.mode, body.imageCount, prompt, nsfwVisible],
+          queryFn: () => comfyApi.routePrompt(body),
+          staleTime: Number.POSITIVE_INFINITY,
+        }),
+        timeout,
+      ]).catch(() => undefined);
+      if (!route) return undefined;
+      return applyRoute({
+        route,
+        workflows,
+        current,
+        currentValues,
+        remembered: state.rememberedValues,
+        quickDraft: state.quickDraft,
+        dismissed: (workflowId) => state.dismissedModifiers.get(workflowId),
+      });
+    },
+    [queryClient, nsfwVisible, workflows, state],
+  );
+
   const submit = useCallback(async (): Promise<boolean> => {
     if (!workflow || blocker) return false;
-    const prompt = promptText(workflow, values);
+    // Auto: unless the person picked this workflow (Edit, a preset), let the router choose.
+    let chosen: RoutedForm = { workflow, values };
+    if (!state.pinned && routerReady && splitParams(workflow).prompt) {
+      const routed = await routeFor(workflow, values);
+      if (routed && !missingRequirement(routed.workflow, routed.values)) chosen = routed;
+    }
+    const prompt = promptText(chosen.workflow, chosen.values);
     try {
       await createJob.mutateAsync({
-        request: { workflowId: workflow.id, values: valuesForSubmit(workflow, values) },
+        request: {
+          workflowId: chosen.workflow.id,
+          values: valuesForSubmit(chosen.workflow, chosen.values),
+        },
         prompt,
       });
       // Accepted: remember it in the history, then start the next prompt fresh.
       // On failure the typed prompt stays and nothing is recorded.
       const history = readStored(HISTORY_KEY, parseHistory) ?? [];
       writeStored(HISTORY_KEY, addToHistory(history, prompt));
-      const promptId = splitParams(workflow).prompt?.id;
-      if (promptId) state.setValue(workflow.id, promptId, "");
+      if (chosen.workflow.id !== workflow.id) {
+        state.replaceValues(chosen.workflow.id, chosen.values, false);
+      }
+      const promptId = splitParams(chosen.workflow).prompt?.id;
+      if (promptId) state.setValue(chosen.workflow.id, promptId, "");
+      state.unpin();
       return true;
     } catch {
       return false; // useCreateJob already told the user.
     }
-  }, [workflow, blocker, values, createJob, state]);
+  }, [workflow, blocker, values, createJob, state, routerReady, routeFor]);
 
   /** Switches workflow, bringing the prompt and any shared settings along. */
   function selectWorkflow(workflowId: string): void {
@@ -100,7 +158,15 @@ export function useCreateForm(): CreateForm {
     state.replaceValues(
       target.id,
       carryValues(workflow, values, target, state.rememberedValues(target.id)),
+      false,
     );
+  }
+
+  function setQuickDraft(quickDraft: boolean): void {
+    state.setQuickDraft(quickDraft);
+    const partner = workflow ? draftPartner(workflows, workflow) : undefined;
+    // Only a workflow of the other kind has anything to switch to.
+    if (partner && Boolean(partner.draftOf) === quickDraft) selectWorkflow(partner.id);
   }
 
   function applyStylePreset(preset: StylePreset): void {
@@ -122,6 +188,8 @@ export function useCreateForm(): CreateForm {
     blocker,
     submitting: createJob.isPending,
     selectWorkflow,
+    quickDraft: state.quickDraft,
+    setQuickDraft,
     setValue,
     submit,
     applyPreset: applyStylePreset,

@@ -54,6 +54,7 @@ export function useEditRun(): EditRun {
       );
       if ("seed" in values) values.seed = -1;
       form.replaceValues(pair.full.id, values);
+      form.setQuickDraft(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
       document.getElementById("prompt-input")?.focus({ preventScroll: true });
     },
@@ -68,6 +69,7 @@ export function useEditRun(): EditRun {
       const values = mergeValues(workflow, group.meta?.values ?? group.images[0]?.params);
       if ("seed" in values) values.seed = -1;
       form.replaceValues(workflow.id, values);
+      form.setQuickDraft(Boolean(workflow.draftOf));
       window.scrollTo({ top: 0, behavior: "smooth" });
       document.getElementById("prompt-input")?.focus({ preventScroll: true });
     },

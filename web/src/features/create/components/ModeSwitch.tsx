@@ -1,18 +1,28 @@
 import type { PublicWorkflow } from "@comfy/shared";
-import { draftPartner, firstWorkflowOfMode, MEDIA_MODES, type MediaMode } from "../mediaMode";
+import { firstWorkflowOfMode, MEDIA_MODES, type MediaMode, modeOfKind } from "../mediaMode";
 
 interface ModeSwitchProps {
   workflows: PublicWorkflow[];
-  workflow: PublicWorkflow;
   mode: MediaMode;
+  /** Whether Auto should use quick-draft workflows where they exist. */
+  quickDraft: boolean;
   onSelectWorkflow: (workflowId: string) => void;
+  onQuickDraftChange: (quickDraft: boolean) => void;
 }
 
-/** The Images / Videos switch (and Quick draft, where the workflow has a draft partner). */
-export function ModeSwitch({ workflows, workflow, mode, onSelectWorkflow }: ModeSwitchProps) {
+/** The Images / Videos switch, and Quick draft where the mode has a draft workflow. */
+export function ModeSwitch({
+  workflows,
+  mode,
+  quickDraft,
+  onSelectWorkflow,
+  onQuickDraftChange,
+}: ModeSwitchProps) {
   const modes = MEDIA_MODES.filter((entry) => firstWorkflowOfMode(workflows, entry.mode));
-  const partner = draftPartner(workflows, workflow);
-  if (modes.length < 2 && !partner) return null;
+  const hasDraft = workflows.some(
+    (workflow) => workflow.draftOf && modeOfKind(workflow.kind) === mode,
+  );
+  if (modes.length < 2 && !hasDraft) return null;
   return (
     <div className="workflow-pick">
       {modes.length > 1 ? (
@@ -34,13 +44,13 @@ export function ModeSwitch({ workflows, workflow, mode, onSelectWorkflow }: Mode
           ))}
         </fieldset>
       ) : null}
-      {partner ? (
+      {hasDraft ? (
         <button
           type="button"
           className="chip"
-          aria-pressed={Boolean(workflow.draftOf)}
+          aria-pressed={quickDraft}
           title="Faster and rougher: for trying ideas quickly"
-          onClick={() => onSelectWorkflow(partner.id)}
+          onClick={() => onQuickDraftChange(!quickDraft)}
         >
           Quick draft
         </button>
