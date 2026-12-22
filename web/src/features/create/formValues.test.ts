@@ -60,6 +60,15 @@ describe("mergeValues", () => {
     expect(merged).not.toHaveProperty("nope");
   });
 
+  it("never carries the reserved enhancement marker into the form", () => {
+    const merged = mergeValues(exampleWorkflow, {
+      prompt: "a cat",
+      _enhance: { state: "done", original: "a baker hands over a loaf" },
+    });
+    expect(merged).not.toHaveProperty("_enhance");
+    expect(merged.prompt).toBe("a cat");
+  });
+
   it("starts from defaults for a missing or malformed record", () => {
     expect(mergeValues(exampleWorkflow, null)).toEqual(defaultValues(exampleWorkflow));
   });

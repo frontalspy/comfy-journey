@@ -13,7 +13,8 @@ import { useImageMutations } from "./useImageMutations";
 export interface ImageActions {
   toggleFavourite: (image: AppImage) => void;
   remove: (image: AppImage) => void;
-  reusePrompt: (image: AppImage) => void;
+  /** Puts the result's prompt in the prompt box, or `text` instead when given (the original). */
+  reusePrompt: (image: AppImage, text?: string) => void;
   reuseSettings: (image: AppImage) => void;
   /** Same settings, new seed, started straight away. */
   variation: (image: AppImage) => void;
@@ -57,7 +58,7 @@ export function useImageActions(): ImageActions {
   );
 
   const reusePrompt = useCallback(
-    (image: AppImage) => {
+    (image: AppImage, text?: string) => {
       const workflow = selectableWorkflow(image);
       if (!workflow) return;
       const promptId = splitParams(workflow).prompt?.id;
@@ -66,7 +67,7 @@ export function useImageActions(): ImageActions {
       form.setValue(
         workflow.id,
         promptId,
-        promptText(workflow, mergeValues(workflow, image.params)),
+        text ?? promptText(workflow, mergeValues(workflow, image.params)),
       );
       navigate("/");
     },

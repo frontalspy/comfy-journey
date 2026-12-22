@@ -1,8 +1,21 @@
-import type { AppImage, PublicParam, PublicWorkflow } from "@comfy/shared";
+import {
+  type AppImage,
+  ENHANCE_KEY,
+  type JobEnhancement,
+  jobEnhancementSchema,
+  type PublicParam,
+  type PublicWorkflow,
+} from "@comfy/shared";
 
 export interface Fact {
   label: string;
   value: string;
+}
+
+/** The server's note that it rewrote the prompt, or undefined when the job has none. */
+export function enhancementOf(params: Record<string, unknown>): JobEnhancement | undefined {
+  const parsed = jobEnhancementSchema.safeParse(params[ENHANCE_KEY]);
+  return parsed.success ? parsed.data : undefined;
 }
 
 /** The full prompt when the job recorded one, else the truncated summary. */

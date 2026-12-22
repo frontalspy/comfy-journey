@@ -75,6 +75,13 @@ describe("reuse prompt", () => {
     expect(view.form().values.prompt).toBe("a fox in the snow");
   });
 
+  it("puts the given text into the prompt bar instead of the result's prompt", () => {
+    const view = setup({ workflows: [exampleWorkflow, other], nsfwVisible: false });
+    act(() => view.actions().reusePrompt(image("other"), "a baker hands over a loaf"));
+    expect(view.form().workflow?.id).toBe("other");
+    expect(view.form().values.prompt).toBe("a baker hands over a loaf");
+  });
+
   it("explains why, and changes nothing, when the workflow is hidden as NSFW", () => {
     const hidden: PublicWorkflow = { ...other, nsfw: true };
     const view = setup({ workflows: [exampleWorkflow, hidden], nsfwVisible: false });

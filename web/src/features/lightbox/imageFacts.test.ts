@@ -1,6 +1,6 @@
 import type { PublicParam } from "@comfy/shared";
 import { describe, expect, it } from "vitest";
-import { describeModifiers } from "./imageFacts";
+import { describeModifiers, enhancementOf } from "./imageFacts";
 
 const param: Extract<PublicParam, { type: "modifiers" }> = {
   id: "loras",
@@ -15,6 +15,21 @@ const param: Extract<PublicParam, { type: "modifiers" }> = {
     { value: "b", label: "Beta" },
   ],
 };
+
+describe("enhancementOf", () => {
+  it("reads the done and pending markers", () => {
+    expect(
+      enhancementOf({ _enhance: { state: "done", original: "a baker hands over a loaf" } }),
+    ).toEqual({ state: "done", original: "a baker hands over a loaf" });
+    expect(enhancementOf({ _enhance: { state: "pending" } })).toEqual({ state: "pending" });
+  });
+
+  it("is undefined when absent or malformed", () => {
+    expect(enhancementOf({ prompt: "a fox" })).toBeUndefined();
+    expect(enhancementOf({ _enhance: "done" })).toBeUndefined();
+    expect(enhancementOf({ _enhance: { state: "done" } })).toBeUndefined();
+  });
+});
 
 describe("describeModifiers", () => {
   it("lists labels with strengths in the order used", () => {

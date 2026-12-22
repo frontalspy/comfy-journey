@@ -38,10 +38,12 @@ export default function Lightbox({ images, startIndex, onClose }: LightboxProps)
   }, [current, onClose]);
   if (!current) return null;
 
-  const closeThen = (action: (image: AppImage) => void) => (image: AppImage) => {
-    onClose();
-    action(image);
-  };
+  const closeThen =
+    <Rest extends unknown[]>(action: (image: AppImage, ...rest: Rest) => void) =>
+    (image: AppImage, ...rest: Rest) => {
+      onClose();
+      action(image, ...rest);
+    };
 
   return (
     <ModalDialog open onClose={onClose} label="Viewer" className="lightbox">

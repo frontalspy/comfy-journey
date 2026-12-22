@@ -6,7 +6,7 @@ import { useToast } from "../../components/Toasts";
 import { formatBytes, formatDate } from "../media/format";
 import type { ImageActions } from "../media/hooks/useImageActions";
 import { useWorkflows } from "../workflows/hooks/useWorkflows";
-import { describeSettings, fullPrompt } from "./imageFacts";
+import { describeSettings, enhancementOf, fullPrompt } from "./imageFacts";
 
 interface LightboxPanelProps {
   image: AppImage;
@@ -19,6 +19,7 @@ export function LightboxPanel({ image, position, actions }: LightboxPanelProps) 
   const workflow = useWorkflows().data?.find((candidate) => candidate.id === image.workflowId);
   const prompt = fullPrompt(image);
   const facts = describeSettings(image, workflow);
+  const enhancement = enhancementOf(image.params);
 
   async function copyPrompt(): Promise<void> {
     try {
@@ -54,6 +55,24 @@ export function LightboxPanel({ image, position, actions }: LightboxPanelProps) 
             <Icon name="text" size={16} /> Use prompt
           </button>
         </div>
+        {enhancement?.state === "done" ? (
+          <>
+            <p className="muted">Enhanced</p>
+            <details>
+              <summary>Your original prompt</summary>
+              <p className="prompt-full">{enhancement.original}</p>
+            </details>
+            <div className="panel-actions">
+              <button
+                type="button"
+                className="btn btn-small"
+                onClick={() => actions.reusePrompt(image, enhancement.original)}
+              >
+                <Icon name="text" size={16} /> Use original
+              </button>
+            </div>
+          </>
+        ) : null}
       </section>
       <section className="panel-actions" aria-label="Actions">
         <button
