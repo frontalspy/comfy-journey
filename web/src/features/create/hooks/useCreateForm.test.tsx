@@ -236,6 +236,75 @@ describe("Auto routing on Create", () => {
   });
 });
 
+describe("Enhance prompt on Create", () => {
+  const enhancing: PublicWorkflow = { ...exampleWorkflow, id: "fixture-enhance", enhance: true };
+  const withPicture: PublicWorkflow = {
+    ...enhancing,
+    id: "fixture-edit",
+    kind: "img2img",
+    params: [
+      ...enhancing.params,
+      { id: "ref", label: "Ref", type: "image", default: null, required: false, advanced: false },
+    ],
+  };
+
+  beforeEach(() => {
+    vi.spyOn(comfyApi, "routePrompt").mockRejectedValue(new Error("down"));
+  });
+
+  it("asks for enhancement only when the toggle is on and the workflow supports it", async () => {
+    const createJob = vi.spyOn(comfyApi, "createJob").mockResolvedValue(job);
+    const form = setup([enhancing], { routerReady: true });
+
+    expect(await submit(form, "a baker hands over a loaf")).toBe(true);
+    expect(createJob.mock.calls[0]?.[0]).not.toHaveProperty("enhance");
+
+    act(() => form().setEnhance(true));
+    expect(await submit(form, "a baker hands over a loaf")).toBe(true);
+    expect(createJob.mock.calls[1]?.[0]).toMatchObject({ enhance: true });
+  });
+
+  it("does not ask for a workflow without enhance, nor when the prompt help is off", async () => {
+    const createJob = vi.spyOn(comfyApi, "createJob").mockResolvedValue(job);
+    const plain = setup([exampleWorkflow], { routerReady: true });
+    act(() => plain().setEnhance(true));
+    expect(await submit(plain, "a baker hands over a loaf")).toBe(true);
+    expect(createJob.mock.calls[0]?.[0]).not.toHaveProperty("enhance");
+    cleanup();
+
+    const off = setup([enhancing]);
+    act(() => off().setEnhance(true));
+    expect(await submit(off, "a baker hands over a loaf")).toBe(true);
+    expect(createJob.mock.calls[1]?.[0]).not.toHaveProperty("enhance");
+  });
+
+  it("does not ask while a picture is attached", async () => {
+    const createJob = vi.spyOn(comfyApi, "createJob").mockResolvedValue(job);
+    const form = setup([withPicture], { routerReady: true });
+    act(() => form().setEnhance(true));
+    act(() => form().setAttachments(["pic-1"]));
+
+    expect(await submit(form, "make her smile")).toBe(true);
+    expect(createJob.mock.calls[0]?.[0]).toMatchObject({ values: { ref: "pic-1" } });
+    expect(createJob.mock.calls[0]?.[0]).not.toHaveProperty("enhance");
+  });
+
+  it("remembers the toggle across a remount", () => {
+    vi.useFakeTimers();
+    try {
+      const first = setup([enhancing], { routerReady: true });
+      act(() => first().setEnhance(true));
+      act(() => vi.advanceTimersByTime(500));
+      cleanup();
+
+      const second = setup([enhancing], { routerReady: true });
+      expect(second().enhance).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("applying a style preset", () => {
   it("selects its workflow with validated settings, keeping the prompt and the seed", () => {
     const other: PublicWorkflow = { ...exampleWorkflow, id: "other", name: "Other" };

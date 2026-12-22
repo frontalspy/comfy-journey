@@ -24,6 +24,8 @@ interface StoredForm {
   values: Record<string, Record<string, unknown>>;
   /** Whether Auto routing should use a workflow's quick-draft variant, where it has one. */
   quickDraft: boolean;
+  /** Whether Create asks the server to enhance the prompt, for workflows that support it. */
+  enhance: boolean;
 }
 
 const KEY = "comfy.createForm";
@@ -48,6 +50,7 @@ function validate(raw: unknown): StoredForm | undefined {
     workflowId: typeof raw.workflowId === "string" ? raw.workflowId : null,
     values,
     quickDraft: raw.quickDraft === true,
+    enhance: raw.enhance === true,
   };
 }
 
@@ -66,6 +69,8 @@ interface CreateFormState {
   unpin: () => void;
   quickDraft: boolean;
   setQuickDraft: (quickDraft: boolean) => void;
+  enhance: boolean;
+  setEnhance: (enhance: boolean) => void;
   /** Stored picture ids attached from the prompt bar; they go to whichever workflow is chosen. */
   attachments: string[];
   setAttachments: (ids: string[]) => void;
@@ -84,7 +89,13 @@ const CreateFormContext = createContext<CreateFormState | null>(null);
 /** Lives above the router so the prompt and settings survive moving between screens. */
 export function CreateFormProvider({ children }: { children: ReactNode }) {
   const [form, setForm] = useState<StoredForm>(
-    () => readStored(KEY, validate) ?? { workflowId: null, values: {}, quickDraft: false },
+    () =>
+      readStored(KEY, validate) ?? {
+        workflowId: null,
+        values: {},
+        quickDraft: false,
+        enhance: false,
+      },
   );
   const [pinned, setPinned] = useState(false);
   const [attachments, setAttachments] = useState<string[]>([]);
@@ -126,6 +137,9 @@ export function CreateFormProvider({ children }: { children: ReactNode }) {
   const setQuickDraft = useCallback((quickDraft: boolean) => {
     setForm((current) => ({ ...current, quickDraft }));
   }, []);
+  const setEnhance = useCallback((enhance: boolean) => {
+    setForm((current) => ({ ...current, enhance }));
+  }, []);
 
   const state = useMemo<CreateFormState>(
     () => ({
@@ -138,6 +152,8 @@ export function CreateFormProvider({ children }: { children: ReactNode }) {
       unpin,
       quickDraft: form.quickDraft,
       setQuickDraft,
+      enhance: form.enhance,
+      setEnhance,
       attachments,
       setAttachments,
       routing,
@@ -154,6 +170,7 @@ export function CreateFormProvider({ children }: { children: ReactNode }) {
       replaceValues,
       unpin,
       setQuickDraft,
+      setEnhance,
       dismissedModifiers,
     ],
   );

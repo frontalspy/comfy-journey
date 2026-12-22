@@ -393,6 +393,10 @@ button.chip[aria-checked="true"] {
   background: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
 }
 
+button.chip:disabled {
+  opacity: 0.5;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;

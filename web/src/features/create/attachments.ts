@@ -17,6 +17,14 @@ export function pictureCapacity(workflow: PublicWorkflow): number {
   );
 }
 
+/** Whether any of the workflow's picture parameters holds a picture. */
+export function hasPictures(workflow: PublicWorkflow, values: FormValues): boolean {
+  return pictureParams(workflow).some((param) => {
+    const value = values[param.id];
+    return Array.isArray(value) ? value.length > 0 : typeof value === "string" && value !== "";
+  });
+}
+
 /**
  * Puts attached pictures into a workflow's picture parameters, in order: each single picture slot
  * takes one, a list takes as many as it holds. Slots left over are emptied so nothing stale stays.

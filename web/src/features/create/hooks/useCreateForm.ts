@@ -8,7 +8,7 @@ import { useSystem } from "../../activity/hooks/useSystem";
 import { useCreateJob } from "../../jobs/hooks/useJobMutations";
 import { useNsfwVisible } from "../../settings/hooks/useSettings";
 import { useVisibleWorkflows } from "../../workflows/hooks/useWorkflows";
-import { fillPictures, pictureCapacity } from "../attachments";
+import { fillPictures, hasPictures, pictureCapacity } from "../attachments";
 import { applyRoute, type RoutedForm } from "../autoRoute";
 import { expectedCount, expectedRatio } from "../feedModel";
 import {
@@ -64,6 +64,9 @@ export interface CreateForm {
   /** Whether Auto uses quick-draft workflows; changing it also moves the form to the partner. */
   quickDraft: boolean;
   setQuickDraft: (quickDraft: boolean) => void;
+  /** Whether Create asks the server to enhance the prompt, where the workflow supports it. */
+  enhance: boolean;
+  setEnhance: (enhance: boolean) => void;
   /** Pictures attached from the prompt bar; Auto routes to a workflow that can use them. */
   attachments: string[];
   setAttachments: (ids: string[]) => void;
@@ -182,11 +185,18 @@ export function useCreateForm(): CreateForm {
       return false;
     }
     const prompt = promptText(chosen.workflow, chosen.values);
+    // Enhancement rewrites a text prompt, so it is asked for only where there is no picture.
+    const enhance =
+      state.enhance &&
+      routerReady &&
+      chosen.workflow.enhance === true &&
+      !hasPictures(chosen.workflow, chosen.values);
     try {
       await createJob.mutateAsync({
         request: {
           workflowId: chosen.workflow.id,
           values: valuesForSubmit(chosen.workflow, chosen.values),
+          ...(enhance ? { enhance: true } : {}),
         },
         prompt,
       });
@@ -273,6 +283,8 @@ export function useCreateForm(): CreateForm {
     selectWorkflow,
     quickDraft: state.quickDraft,
     setQuickDraft,
+    enhance: state.enhance,
+    setEnhance: state.setEnhance,
     attachments: state.attachments,
     setAttachments: state.setAttachments,
     setValue,
