@@ -72,6 +72,9 @@ const envSchema = baseEnvSchema.extend({
   // Server-side only: never sent to the browser or logged.
   LLM_API_KEY: z.string().optional(),
   LLM_MODEL: z.string().min(1).optional(),
+  // Optional models for the opt-in prompt enhancer; each falls back to LLM_MODEL.
+  LLM_IMAGE_ENHANCE_MODEL: z.string().min(1).optional(),
+  LLM_VIDEO_ENHANCE_MODEL: z.string().min(1).optional(),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

@@ -26,6 +26,9 @@ export interface LlmConfig {
   /** Sent as a bearer token; never leaves the server. */
   apiKey?: string;
   model: string;
+  /** Rewrites image / video prompts for a workflow's prompt guide; absent means `model`. */
+  imageEnhanceModel?: string;
+  videoEnhanceModel?: string;
   timeoutMs: number;
 }
 
@@ -59,6 +62,8 @@ export function configFromEnv(env: AppEnv): AppConfig {
             url: env.LLM_URL.replace(/\/+$/, ""),
             apiKey: env.LLM_API_KEY?.trim() || undefined,
             model: env.LLM_MODEL,
+            imageEnhanceModel: env.LLM_IMAGE_ENHANCE_MODEL,
+            videoEnhanceModel: env.LLM_VIDEO_ENHANCE_MODEL,
             timeoutMs: LLM_TIMEOUT_MS,
           }
         : undefined,

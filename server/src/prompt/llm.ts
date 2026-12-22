@@ -13,6 +13,7 @@ export interface ChatRequest {
   system: string;
   user: string;
   maxTokens: number;
+  temperature?: number;
 }
 
 /** The body as text, or undefined when it is larger than `limit` bytes. */
@@ -60,6 +61,7 @@ async function post(llm: LlmConfig, chat: ChatRequest, cancel: AbortSignal): Pro
           { role: "user", content: chat.user },
         ],
         max_tokens: chat.maxTokens,
+        ...(chat.temperature === undefined ? {} : { temperature: chat.temperature }),
         stream: false,
       }),
     });
@@ -103,7 +105,11 @@ const UNLOAD_TIMEOUT_MS = 5_000;
  * busy (409), not loaded or an unsupported server is not worth a log line, and the next request
  * simply loads the model again.
  */
-export async function unloadModel(llm: LlmConfig, log: Pick<Console, "warn">): Promise<void> {
+export async function unloadModel(
+  llm: LlmConfig,
+  log: Pick<Console, "warn">,
+  model = llm.model,
+): Promise<void> {
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (llm.apiKey) headers.authorization = `Bearer ${llm.apiKey}`;
   try {
@@ -111,13 +117,20 @@ export async function unloadModel(llm: LlmConfig, log: Pick<Console, "warn">): P
       method: "POST",
       headers,
       signal: AbortSignal.timeout(UNLOAD_TIMEOUT_MS),
-      body: JSON.stringify({ model_path: llm.model }),
+      body: JSON.stringify({ model_path: model }),
     });
     await res.body?.cancel();
     if (res.status >= 500) log.warn(`[llm] could not unload the model (HTTP ${res.status})`);
   } catch {
     // The model server is off or slow: nothing to free.
   }
+}
+
+/** Unloads every distinct model the server may have loaded (chat, image and video rewriting). */
+export async function unloadModels(llm: LlmConfig, log: Pick<Console, "warn">): Promise<void> {
+  const models = new Set([llm.model, llm.imageEnhanceModel, llm.videoEnhanceModel]);
+  models.delete(undefined);
+  await Promise.all([...models].map((model) => unloadModel(llm, log, model)));
 }
 
 /** Drops a reasoning model's thinking. */

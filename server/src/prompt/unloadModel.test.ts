@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { json, startFakeLlm } from "../test/fakeLlm.js";
-import { unloadModel } from "./llm.js";
+import { unloadModel, unloadModels } from "./llm.js";
 
 let close: (() => Promise<void>) | undefined;
 afterEach(async () => {
@@ -41,6 +41,26 @@ describe("unloadModel", () => {
     }
     await unloadModel(llmAt("http://127.0.0.1:9/v1"), log); // nothing listens there
     expect(warnings).toEqual([]);
+  });
+
+  it("unloads each distinct model once and collapses duplicates", async () => {
+    const fake = await startFakeLlm(json(200, {}));
+    close = fake.close;
+    const log = { warn: () => {} };
+    await unloadModels(
+      {
+        ...llmAt(fake.url),
+        imageEnhanceModel: "org/image-model",
+        videoEnhanceModel: "org/router-model",
+      },
+      log,
+    );
+    const unloaded = fake.calls.map((call) => call.body.model_path).sort();
+    expect(unloaded).toEqual(["org/image-model", "org/router-model"]);
+
+    fake.calls.length = 0;
+    await unloadModels(llmAt(fake.url), log);
+    expect(fake.calls.map((call) => call.body.model_path)).toEqual(["org/router-model"]);
   });
 
   it("logs a server error without throwing", async () => {
