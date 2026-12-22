@@ -35,7 +35,12 @@ function MediaTileView({ image, actions, onOpen, selecting, selected, eager }: M
         aria-pressed={selecting ? Boolean(selected) : undefined}
         onClick={() => onOpen(image)}
       >
-        {image.kind === "video" ? (
+        {image.kind === "audio" ? (
+          <span className="tile-voice">
+            <Icon name="activity" size={28} />
+            <span className="tile-voice-line">{label}</span>
+          </span>
+        ) : image.kind === "video" ? (
           <VideoPreview imageId={image.id} hasThumb={image.hasThumb === true} alt={label} />
         ) : (
           <img
@@ -50,6 +55,15 @@ function MediaTileView({ image, actions, onOpen, selecting, selected, eager }: M
           />
         )}
       </button>
+      {image.kind === "audio" && !selecting ? (
+        // biome-ignore lint/a11y/useMediaCaption: the spoken line is shown as the tile's text.
+        <audio
+          src={comfyApi.fileUrl(image.id)}
+          aria-label={`Play: ${label}`}
+          controls
+          preload="none"
+        />
+      ) : null}
       {selecting ? (
         <span className="tile-check" aria-hidden="true">
           {selected ? <Icon name="check" size={14} /> : null}
@@ -89,6 +103,17 @@ function MediaTileView({ image, actions, onOpen, selecting, selected, eager }: M
               onClick={() => actions.upscale(image)}
             >
               <Icon name="upscale" size={18} />
+            </button>
+          ) : null}
+          {actions.canSetAsVoice && image.kind === "audio" ? (
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Use as voice"
+              title="Use as voice in a video"
+              onClick={() => actions.setAsVoice(image)}
+            >
+              <Icon name="video" size={18} />
             </button>
           ) : null}
           <a

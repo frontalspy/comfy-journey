@@ -7,6 +7,7 @@ const KIND_LABEL: Record<PublicWorkflow["kind"], string> = {
   upscale: "Upscale",
   i2v: "Image to video",
   t2v: "Text to video",
+  t2a: "Text to voice",
 };
 
 interface WorkflowCardProps {

@@ -8,7 +8,7 @@ import { useSystem } from "../../activity/hooks/useSystem";
 import { useCreateJob } from "../../jobs/hooks/useJobMutations";
 import { useNsfwVisible } from "../../settings/hooks/useSettings";
 import { useVisibleWorkflows } from "../../workflows/hooks/useWorkflows";
-import { fillPictures, hasPictures, pictureCapacity } from "../attachments";
+import { fillPictures, hasPictures, hasVoice, pictureCapacity } from "../attachments";
 import { applyRoute, type RoutedForm } from "../autoRoute";
 import { expectedCount, expectedRatio } from "../feedModel";
 import {
@@ -167,16 +167,22 @@ export function useCreateForm(): CreateForm {
     };
     // Auto: unless the person picked this workflow (Edit, a preset), let the router choose.
     let chosen: RoutedForm = { workflow, values: withAttachments(workflow, values) };
-    if (!state.pinned && routerReady && splitParams(workflow).prompt) {
+    // A voice line was asked for by name, so there is nothing to route.
+    const speaking = workflow.kind === "t2a";
+    if (!speaking && !state.pinned && routerReady && splitParams(workflow).prompt) {
       state.setRouting(routingState(workflow, values));
       try {
         const routed = await routeFor(workflow, values);
-        if (routed && !missingRequirement(routed.workflow, routed.values)) chosen = routed;
+        // A chosen voice clip is never dropped: a workflow that cannot use it is not taken.
+        const keepsVoice =
+          routed && (!hasVoice(workflow, values) || hasVoice(routed.workflow, routed.values));
+        if (keepsVoice && !missingRequirement(routed.workflow, routed.values)) chosen = routed;
       } finally {
         state.setRouting(null);
       }
     }
-    if (pictureCapacity(chosen.workflow) < attached.length) {
+    // Pictures attached for a video wait while a voice line is made.
+    if (!speaking && pictureCapacity(chosen.workflow) < attached.length) {
       notify(
         `${chosen.workflow.name} cannot use ${attached.length === 1 ? "that picture" : "those pictures"}. Remove ${attached.length === 1 ? "it" : "them"}, or turn on prompt help so a workflow that takes pictures can be chosen.`,
         "error",
@@ -210,7 +216,7 @@ export function useCreateForm(): CreateForm {
       const chosenPromptId = splitParams(chosen.workflow).prompt?.id;
       if (chosenPromptId) state.setValue(chosen.workflow.id, chosenPromptId, "");
       state.unpin();
-      state.setAttachments([]);
+      if (!speaking) state.setAttachments([]);
       return true;
     } catch {
       restorePrompt();

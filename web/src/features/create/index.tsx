@@ -17,6 +17,8 @@ import {
   type MediaMode,
   modeHasDraft,
   modeOfKind,
+  voiceMaker,
+  voiceUser,
 } from "./mediaMode";
 
 /** Create: the prompt bar pinned on top, the result feed below. */
@@ -32,7 +34,14 @@ export function CreateScreen() {
   const imageParam =
     workflow && !promptParam ? workflow.params.find((param) => param.type === "image") : undefined;
   const mode = workflow ? modeOfKind(workflow.kind) : "image";
-  const enhanceAvailable = system.data?.promptEnhance === true;
+  const speaking = workflow?.kind === "t2a";
+  // A line of dialogue is spoken as typed: there is nothing to rewrite.
+  const enhanceAvailable = system.data?.promptEnhance === true && !speaking;
+  const speaker = voiceMaker(form.workflows);
+  const backToVideos = (): void => {
+    const target = voiceUser(form.workflows) ?? firstWorkflowOfMode(form.workflows, "video");
+    if (target) form.selectWorkflow(target.id);
+  };
   const summary = summaryLine(form.values);
   // The Images / Videos switch only makes sense when both kinds are installed.
   const bothModes = MEDIA_MODES.every((entry) => firstWorkflowOfMode(form.workflows, entry.mode));
@@ -68,7 +77,19 @@ export function CreateScreen() {
           ) : (
             <PromptBar
               prompt={promptText(workflow, form.values)}
-              placeholder={"Describe what you want to see…"}
+              placeholder={
+                speaking ? "Type the line to be spoken…" : "Describe what you want to see…"
+              }
+              notice={
+                speaking ? (
+                  <p className="prompt-hint muted">
+                    Making a voice line.{" "}
+                    <button type="button" className="btn btn-small" onClick={backToVideos}>
+                      Back to videos
+                    </button>
+                  </p>
+                ) : undefined
+              }
               onPromptChange={(text) => form.setValue(promptParam?.id ?? "prompt", text)}
               onSubmit={() => void form.submit()}
               onOpenSettings={() => setSettingsOpen(true)}
@@ -81,9 +102,11 @@ export function CreateScreen() {
               mode={bothModes ? mode : undefined}
               onModeChange={switchMode}
               attachBlockedReason={
-                form.quickDraft && modeHasDraft(form.workflows, mode)
-                  ? "Quick draft makes videos from text only"
-                  : undefined
+                speaking
+                  ? "A voice line takes no pictures"
+                  : form.quickDraft && modeHasDraft(form.workflows, mode)
+                    ? "Quick draft makes videos from text only"
+                    : undefined
               }
             />
           )}
@@ -99,8 +122,16 @@ export function CreateScreen() {
             values={form.values}
             onChange={triggers.setSetting}
             hiddenParamId={imageParam?.id}
+            onMakeVoiceLine={
+              speaker && !speaking
+                ? () => {
+                    form.selectWorkflow(speaker.id);
+                    setSettingsOpen(false);
+                  }
+                : undefined
+            }
             quickDraft={
-              modeHasDraft(form.workflows, mode)
+              !speaking && modeHasDraft(form.workflows, mode)
                 ? { checked: form.quickDraft, onChange: form.setQuickDraft }
                 : undefined
             }

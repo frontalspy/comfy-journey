@@ -2,7 +2,7 @@ import { Icon } from "../../../components/Icon";
 
 export interface LibraryFilterState {
   search: string;
-  kind: "all" | "image" | "video";
+  kind: "all" | "image" | "video" | "audio";
   favourite: boolean;
 }
 
@@ -17,6 +17,7 @@ const KINDS: { value: LibraryFilterState["kind"]; label: string }[] = [
   { value: "all", label: "All" },
   { value: "image", label: "Images" },
   { value: "video", label: "Videos" },
+  { value: "audio", label: "Voices" },
 ];
 
 export function LibraryFilters({

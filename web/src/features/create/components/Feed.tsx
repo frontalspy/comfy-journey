@@ -108,7 +108,7 @@ export function Feed({ mode }: { mode: MediaMode }) {
 /** A run is a video run if its workflow is a video one or it made videos; unknown counts as images. */
 function groupMode(group: FeedGroup, workflows: PublicWorkflow[] | undefined): MediaMode {
   const first = group.images[0];
-  if (first) return first.kind;
+  if (first) return first.kind === "image" ? "image" : "video";
   const workflowId = group.job?.workflowId ?? group.meta?.workflowId;
   const kind = workflows?.find((workflow) => workflow.id === workflowId)?.kind;
   return kind ? modeOfKind(kind) : "image";

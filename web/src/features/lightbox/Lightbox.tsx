@@ -73,7 +73,16 @@ export default function Lightbox({ images, startIndex, onClose }: LightboxProps)
         >
           <Icon name="close" />
         </button>
-        {current.kind === "video" ? (
+        {current.kind === "audio" ? (
+          // biome-ignore lint/a11y/useMediaCaption: the spoken line is in the panel beside it.
+          <audio
+            key={current.id}
+            src={comfyApi.fileUrl(current.id)}
+            aria-label={current.promptSummary || "Voice line"}
+            controls
+            autoPlay
+          />
+        ) : current.kind === "video" ? (
           // biome-ignore lint/a11y/useMediaCaption: generated clips have no audio track to caption.
           <video
             key={current.id}
@@ -116,6 +125,7 @@ export default function Lightbox({ images, startIndex, onClose }: LightboxProps)
           reuseSettings: closeThen(actions.reuseSettings),
           variation: closeThen(actions.variation),
           upscale: closeThen(actions.upscale),
+          setAsVoice: closeThen(actions.setAsVoice),
           toggleFavourite: (image) => {
             actions.toggleFavourite(image);
             setItems((all) =>

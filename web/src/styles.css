@@ -641,6 +641,39 @@ button.chip:disabled {
   transform: scale(1.025);
 }
 
+/* A voice line has no picture: its words fill the tile and the player sits on top. */
+.tile-voice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 52px 12px 48px;
+  color: var(--muted);
+}
+
+.tile-voice-line {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.tile audio {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: calc(100% - 16px);
+}
+
+.voice-player {
+  flex: 1;
+  min-width: 0;
+}
+
 .tile-actions {
   position: absolute;
   inset: auto 0 0 0;
@@ -1090,6 +1123,10 @@ input[type="range"] {
   min-width: 0;
   padding: 12px;
   touch-action: pan-y;
+}
+
+.lightbox-stage audio {
+  width: min(100%, 420px);
 }
 
 .lightbox-stage img,

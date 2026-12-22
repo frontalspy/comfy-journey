@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useToast } from "../../../components/Toasts";
 import { mergeValues, promptText, splitParams, valuesForSubmit } from "../../create/formValues";
 import { useCreateFormState } from "../../create/hooks/CreateFormProvider";
+import { voiceUser } from "../../create/mediaMode";
 import { useCreateJob } from "../../jobs/hooks/useJobMutations";
 import { useNsfwVisible } from "../../settings/hooks/useSettings";
 import { useWorkflows } from "../../workflows/hooks/useWorkflows";
@@ -22,6 +23,10 @@ export interface ImageActions {
   canUpscale: boolean;
   /** Enlarges the picture with the upscale workflow, started straight away. */
   upscale: (image: AppImage) => void;
+  /** Whether a video workflow that takes a voice clip is installed and usable. */
+  canSetAsVoice: boolean;
+  /** Attaches a sound result to that workflow as its voice clip and opens it. */
+  setAsVoice: (image: AppImage) => void;
 }
 
 /** Everything a person can do with a result, shared by the feed, library and lightbox. */
@@ -118,8 +123,27 @@ export function useImageActions(): ImageActions {
     [upscaleWorkflow, createJob, navigate, notify],
   );
 
+  const voiceWorkflow = useMemo(
+    () => voiceUser((workflows ?? []).filter((w) => nsfwVisible || !w.nsfw)),
+    [workflows, nsfwVisible],
+  );
+
+  const setAsVoice = useCallback(
+    (image: AppImage) => {
+      const param = voiceWorkflow?.params.find((candidate) => candidate.type === "audio");
+      if (!voiceWorkflow || !param) return notify("No workflow takes a voice clip.", "error");
+      form.selectWorkflow(voiceWorkflow.id);
+      form.setValue(voiceWorkflow.id, param.id, image.id);
+      notify("Voice clip added. Describe the video.");
+      navigate("/");
+    },
+    [voiceWorkflow, form, navigate, notify],
+  );
+
   return useMemo(
     () => ({
+      canSetAsVoice: Boolean(voiceWorkflow),
+      setAsVoice,
       canUpscale: Boolean(upscaleWorkflow),
       upscale,
       toggleFavourite: (image) => void mutations.setFavourite(image, !image.favourite),
@@ -128,6 +152,15 @@ export function useImageActions(): ImageActions {
       reuseSettings,
       variation,
     }),
-    [mutations, reusePrompt, reuseSettings, variation, upscale, upscaleWorkflow],
+    [
+      mutations,
+      reusePrompt,
+      reuseSettings,
+      variation,
+      upscale,
+      upscaleWorkflow,
+      setAsVoice,
+      voiceWorkflow,
+    ],
   );
 }

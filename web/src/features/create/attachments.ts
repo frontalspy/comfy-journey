@@ -25,6 +25,13 @@ export function hasPictures(workflow: PublicWorkflow, values: FormValues): boole
   });
 }
 
+/** Whether any of the workflow's voice parameters holds a clip. */
+export function hasVoice(workflow: PublicWorkflow, values: FormValues): boolean {
+  return workflow.params.some(
+    (param) => param.type === "audio" && typeof values[param.id] === "string",
+  );
+}
+
 /**
  * Puts attached pictures into a workflow's picture parameters, in order: each single picture slot
  * takes one, a list takes as many as it holds. Slots left over are emptied so nothing stale stays.

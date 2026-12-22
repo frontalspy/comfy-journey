@@ -34,7 +34,8 @@ export function describeSettings(image: AppImage, workflow: PublicWorkflow | und
 
   const skip = new Set(["prompt", "width", "height", "seed", "batch"]);
   for (const param of workflow?.params ?? []) {
-    if (skip.has(param.id)) continue;
+    // A voice clip's value is only its stored id.
+    if (skip.has(param.id) || param.type === "audio") continue;
     const value = image.params[param.id];
     if (param.type === "modifiers") {
       const used = describeModifiers(param, value);

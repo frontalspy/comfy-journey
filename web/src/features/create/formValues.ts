@@ -39,6 +39,7 @@ export function coerceValue(param: PublicParam, raw: unknown): unknown {
     case "boolean":
       return typeof raw === "boolean" ? raw : param.default;
     case "image":
+    case "audio":
       return typeof raw === "string" && raw !== "" ? raw : null;
     case "images":
       return Array.isArray(raw)
@@ -147,12 +148,12 @@ export function activeAspect(
   return options.find((option) => option.width === width && option.height === height);
 }
 
-/** Values to send: every parameter, no empty image slots. */
+/** Values to send: every parameter, no empty image or voice slots. */
 export function valuesForSubmit(workflow: PublicWorkflow, values: FormValues): FormValues {
   const result: FormValues = {};
   for (const param of workflow.params) {
     const value = values[param.id];
-    if (param.type === "image" && value === null) continue;
+    if ((param.type === "image" || param.type === "audio") && value === null) continue;
     result[param.id] = value;
   }
   return result;
@@ -166,7 +167,9 @@ export function missingRequirement(
   for (const param of workflow.params) {
     const value = values[param.id];
     if (param.type === "text" && param.id === "prompt" && String(value ?? "").trim() === "") {
-      return "Describe what you want to see.";
+      return workflow.kind === "t2a"
+        ? "Type the line to be spoken."
+        : "Describe what you want to see.";
     }
     if (param.type === "image" && param.required && !value)
       return `Add an image for “${param.label}”.`;
@@ -189,7 +192,8 @@ export function promptText(workflow: PublicWorkflow | undefined, values: FormVal
  * setting the person changed in the one being left (same id and type: the prompt, size, LoRAs,
  * their own negative prompt) carried over. A setting still at the old workflow's default stays at
  * the target's own default, because defaults differ (a negative prompt written for one model is
- * wrong for another). The seed stays the target's own.
+ * wrong for another). The seed stays the target's own, and text never crosses between a voice line
+ * and a picture or video: a line of dialogue is not a scene description.
  */
 export function carryValues(
   from: PublicWorkflow,
@@ -201,6 +205,7 @@ export function carryValues(
   for (const param of to.params) {
     const source = from.params.find((candidate) => candidate.id === param.id);
     if (source?.type !== param.type || param.type === "seed" || !(param.id in fromValues)) continue;
+    if (param.type === "text" && (from.kind === "t2a") !== (to.kind === "t2a")) continue;
     const value = fromValues[param.id];
     if (JSON.stringify(value) !== JSON.stringify(source.default)) carried[param.id] = value;
   }

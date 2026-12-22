@@ -99,6 +99,11 @@ export function LightboxPanel({ image, position, actions }: LightboxPanelProps) 
             <Icon name="upscale" size={16} /> Upscale
           </button>
         ) : null}
+        {actions.canSetAsVoice && image.kind === "audio" ? (
+          <button type="button" className="btn btn-small" onClick={() => actions.setAsVoice(image)}>
+            <Icon name="video" size={16} /> Use as voice
+          </button>
+        ) : null}
         <a className="btn btn-small" href={comfyApi.downloadUrl(image.id)} download>
           <Icon name="download" size={16} /> Download
         </a>

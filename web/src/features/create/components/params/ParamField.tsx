@@ -1,6 +1,7 @@
 import type { PublicParam } from "@comfy/shared";
 import { useId } from "react";
 import { Icon } from "../../../../components/Icon";
+import { AudioParam } from "./AudioParam";
 import { ImagesParam } from "./ImagesParam";
 import { ModifiersParam } from "./ModifiersParam";
 
@@ -160,6 +161,8 @@ export function ParamField({ param, value, onChange }: ParamFieldProps) {
           onChange={onChange}
         />
       );
+    case "audio":
+      return <AudioParam param={param} value={value} onChange={onChange} />;
     case "modifiers":
       return <ModifiersParam param={param} value={value} onChange={onChange} />;
   }
