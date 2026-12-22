@@ -168,6 +168,13 @@ describe("validateVideo", () => {
     expect(validateVideo(broken, INPUT, 5)).toEqual({ ok: true, text: VIDEO });
   });
 
+  it("strips markdown emphasis from the output", () => {
+    const text = VIDEO.replace("A bell.", "A *thud* and a bell.");
+    const result = validateVideo(text, INPUT, 5);
+    expect(result).toMatchObject({ ok: true });
+    expect(result.ok && result.text).toContain("A thud and a bell.");
+  });
+
   it("keeps a tag that names another Latin-script language", () => {
     const text = VIDEO.replace(
       "<d>[English] Still warm.</d>",

@@ -167,7 +167,8 @@ function repairSpeech(text: string): string {
 export function validateVideo(output: string, input: string, durationSeconds: number): VideoCheck {
   const start = output.indexOf(HEADERS[0]);
   if (start === -1) return fail("missing sections");
-  const text = repairSpeech(output.slice(start).trim());
+  // The models sometimes emphasise a sound as *thud*; the video model should not read asterisks.
+  const text = repairSpeech(output.slice(start).replace(/\*+/g, "").trim());
   const at = HEADERS.map((header) => text.indexOf(header));
   if (at.some((index, i) => index === -1 || (i > 0 && index < (at[i - 1] ?? 0)))) {
     return fail("sections missing or out of order");
