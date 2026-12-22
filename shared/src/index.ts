@@ -217,6 +217,22 @@ export const workflowManifestSchema = z.object({
    */
   nsfwVariant: workflowIdSchema.optional(),
   /**
+   * Opts the workflow in to prompt enhancement. `guide` picks the built-in rewriting instructions,
+   * `medium` is the look used when the person names none, and for a video guide `durationParam` is
+   * the id of the int or float param that holds the length in seconds. Server-side only.
+   */
+  promptGuide: z
+    .object({
+      guide: z.enum(["krea2", "video-shots"]),
+      medium: z.string().min(1).max(80).optional(),
+      durationParam: z
+        .string()
+        .regex(/^[a-zA-Z][a-zA-Z0-9_]{0,39}$/)
+        .optional(),
+    })
+    .strict()
+    .optional(),
+  /**
    * Keep the temporary preview files nodes such as PreviewImage produce. Set false for a workflow
    * that saves its final image: only the saved files are returned (previews are still the
    * fallback when the workflow saved nothing).
@@ -244,6 +260,8 @@ export const publicWorkflowSchema = z.object({
   kind: workflowKindSchema,
   nsfw: z.boolean(),
   draftOf: workflowIdSchema.optional(),
+  /** The workflow can enhance a prompt (it has a prompt guide and the server has a language model). */
+  enhance: z.boolean().optional(),
   preview: z.string().optional(),
   params: z.array(publicParamSchema),
   available: z.boolean(),
@@ -272,8 +290,20 @@ export const TERMINAL_JOB_STATUSES: readonly JobStatus[] = ["done", "failed", "c
 export const createJobRequestSchema = z.object({
   workflowId: workflowIdSchema,
   values: z.record(z.string(), z.unknown()),
+  /** Ask the server to enhance the prompt before the job runs. Ignored where it cannot. */
+  enhance: z.boolean().optional(),
 });
 export type CreateJobRequest = z.infer<typeof createJobRequestSchema>;
+
+/** Reserved key in a job's stored params; no workflow param id can match it. */
+export const ENHANCE_KEY = "_enhance";
+
+/** `pending` until the worker has enhanced the prompt; `done` keeps the text the person typed. */
+export const jobEnhancementSchema = z.discriminatedUnion("state", [
+  z.object({ state: z.literal("pending") }),
+  z.object({ state: z.literal("done"), original: z.string() }),
+]);
+export type JobEnhancement = z.infer<typeof jobEnhancementSchema>;
 
 export const jobSchema = z.object({
   id: z.string(),
@@ -385,11 +415,19 @@ export const enhancePromptRequestSchema = z
   .object({
     prompt: z.string().trim().min(1).max(4000),
     workflowKind: workflowKindSchema.optional(),
+    /** The workflow the prompt is for, so the rewrite can suit it. */
+    workflowId: workflowIdSchema.optional(),
+    /** The form's current values (chosen LoRAs, duration), read for context only. */
+    values: z.record(z.string(), z.unknown()).optional(),
   })
   .strict();
 export type EnhancePromptRequest = z.infer<typeof enhancePromptRequestSchema>;
 
-export const enhancePromptResponseSchema = z.object({ prompt: z.string().min(1) });
+export const enhancePromptResponseSchema = z.object({
+  prompt: z.string().min(1),
+  /** False when the prompt was left as it was (already detailed, or the rewrite was rejected). */
+  changed: z.boolean().optional(),
+});
 export type EnhancePromptResponse = z.infer<typeof enhancePromptResponseSchema>;
 
 /** POST /api/prompt/suggest-modifiers: which of a workflow's LoRAs fit the prompt. */
