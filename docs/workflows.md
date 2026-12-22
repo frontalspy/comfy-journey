@@ -72,8 +72,8 @@ settings pin their workflow for the next Create, so the router leaves it alone.
 }
 ```
 
-`kind` is one of `txt2img`, `img2img`, `upscale`, `i2v`, `t2v`. Add `"nsfw": true` to hide a
-workflow unless a person turns NSFW content on.
+`kind` is one of `txt2img`, `img2img`, `upscale`, `i2v`, `t2v`, `t2a` (a spoken line). Add
+`"nsfw": true` to hide a workflow unless a person turns NSFW content on.
 
 Every param has `id`, `label`, `type`, and (except `modifiers` and optional booleans) a `target`.
 `group`, `description` and `advanced` are optional; advanced params sit under "Advanced".
@@ -87,7 +87,14 @@ Every param has `id`, `label`, `type`, and (except `modifiers` and optional bool
 | `boolean`      | `default`, optional `target`, optional `removeWhenOff` (node ids deleted when false) | A switch. Use `removeWhenOff` for an optional branch of the graph.                                                           |
 | `image`        | `required`                                                                           | An upload. The server hands the image to ComfyUI itself.                                                                     |
 | `images`       | `minCount`, `maxCount`, `encoder`, `uploadSubfolder`                                 | Several uploads.                                                                                                             |
+| `audio`        | `encoder`, `uploadSubfolder`                                                         | An optional voice clip (WAV, MP3, FLAC, OGG or M4A).                                                                         |
 | `modifiers`    | `choices`, `maxCount`, `strength`, `chain`                                           | Add-ons (LoRAs) chosen from a menu, each with a strength. The graph is stored without LoRA loaders; the server inserts them. |
+
+`images` and `audio` params may share one `target`: the server writes a single media list, so a
+graph with a media loader takes pictures and voice clips through the same input. With several
+`audio` params, the first filled one is `<Audio 1>` in the prompt. At most the first 45 seconds of a
+clip are used. Upload into the `comfy` subfolder so the `job_cleanup` extension can delete the staged
+copy afterwards.
 
 A workflow shows **Needs attention** on the Workflows page when ComfyUI is missing one of its nodes
 or model files.
@@ -154,6 +161,17 @@ attached, and the manifest field is never sent to the browser.
 The text the person typed is kept: a result made with an enhanced prompt has the rewrite in its
 `prompt` value and the original beside it in its params, so it can be reused or compared.
 
+## Voice
+
+A workflow with `kind` `t2a` turns a line of dialogue (its `prompt` param) into sound. End the graph
+in an audio save node such as `SaveAudio`; only a `t2a` workflow keeps sound files. It is never
+picked automatically. When one is installed, a video workflow with an `audio` param offers **Make a
+voice line**, and each line has **Use as voice**, which attaches it to that video workflow.
+
+With a voice clip attached, the video prompt guide tells the rewrite to give the first speaker
+`<Audio 1>`. Without enhancement, name it in the prompt yourself. Only use a voice you have
+permission to copy.
+
 ## Video
 
 Workflows whose output is a video work like image workflows: use `kind` `t2v` or `i2v` and end the
@@ -168,5 +186,5 @@ players can seek.
 
 What is kept: files that ComfyUI lists under any output key (`images`, `gifs` from the VHS video
 nodes, `videos`) and whose name ends in `.mp4`, `.webm`, `.mkv` or `.mov`, plus `.png`, `.jpg`,
-`.webp` and `.gif` for pictures. Anything else (audio, text) is ignored. Clips do not get a
-generated poster image yet.
+`.webp` and `.gif` for pictures. Sound files are kept only for `t2a` workflows, and anything else
+(text) is ignored. Clips do not get a generated poster image yet.
