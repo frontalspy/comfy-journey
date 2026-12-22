@@ -131,6 +131,29 @@ When a language model is configured (`LLM_URL`), pressing Create also lets it ad
 prompt, on top of the workflow's defaults: it sees each visible choice's `value`, `label`,
 `description` and `triggerWords` (never `file`). A good `description` makes those picks better.
 
+### Prompt enhancement
+
+Add `promptGuide` to let a person rewrite their prompt for the model behind the workflow:
+
+```json
+"promptGuide": { "guide": "video-shots", "medium": "cinematic photograph", "durationParam": "seconds" }
+```
+
+- `guide` is required: `krea2` (for image workflows) or `video-shots` (for video workflows).
+- `medium` (optional, image guides) is the look used when the prompt names none.
+- `durationParam` (optional, video guides) is the id of the `int` or `float` param that holds the
+  clip's length in seconds; without it the guide assumes five seconds.
+
+A workflow with a guide shows an **Enhance prompt** toggle on Create (when `LLM_URL` is set). With it
+on, the rewrite happens inside the job, once the GPU is taken and just before ComfyUI starts, so the
+prompt is shaped for the exact model and settings the job uses. A rewrite that drops a name or quoted
+text, or adds explicit words to a workflow that is not `"nsfw": true`, is thrown away and the prompt
+runs as typed; so does any model failure. The toggle is unavailable when a reference picture is
+attached, and the manifest field is never sent to the browser.
+
+The text the person typed is kept: a result made with an enhanced prompt has the rewrite in its
+`prompt` value and the original beside it in its params, so it can be reused or compared.
+
 ## Video
 
 Workflows whose output is a video work like image workflows: use `kind` `t2v` or `i2v` and end the

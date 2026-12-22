@@ -56,10 +56,23 @@ Each person may make 10 such requests a minute (rewrites and suggestions togethe
 takes longer than 60 seconds is abandoned. Choosing a workflow has its own limit of 30 a minute and
 gives up after 15 seconds, using the mode's default workflow instead.
 
-The language model and ComfyUI share the GPU, so before each job runs the server asks the model
-server to unload the model (`POST ${LLM_URL}/unload`, as Unsloth Studio provides). It is best
-effort: a server without that route, or a model that is busy, is simply left alone, and the next
-request loads the model again, which takes several seconds.
+Workflows with a `promptGuide` ([workflows](workflows.md#prompt-enhancement)) also offer an
+**Enhance prompt** toggle that rewrites the prompt for that workflow. Two optional variables pick a
+different model for it:
+
+| Variable                  | Default     | Meaning                                          |
+| ------------------------- | ----------- | ------------------------------------------------ |
+| `LLM_IMAGE_ENHANCE_MODEL` | `LLM_MODEL` | Model that rewrites prompts for image workflows. |
+| `LLM_VIDEO_ENHANCE_MODEL` | `LLM_MODEL` | Model that rewrites prompts for video workflows. |
+
+The rewrite runs inside the job, after it has taken the GPU. The original prompt is kept in the
+result's params, and a failed or rejected rewrite never fails the job: it runs with the prompt as
+typed.
+
+The language model and ComfyUI share the GPU, so before ComfyUI starts each job the server asks the
+model server to unload every model it uses (`POST ${LLM_URL}/unload`, as Unsloth Studio provides),
+including the two above. It is best effort: a server without that route, or a model that is busy,
+is simply left alone, and the next request loads the model again, which takes several seconds.
 
 Saved prompts, prompt history and style presets are kept in the browser, not on the server.
 

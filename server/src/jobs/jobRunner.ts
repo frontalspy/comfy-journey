@@ -1,8 +1,10 @@
+import { ENHANCE_KEY } from "@comfy/shared";
 import { isTransient } from "../comfy/errors.js";
 import type { ComfyFileRef, ComfyHistoryEntry } from "../comfy/types.js";
 import { applyParams } from "../workflows/applyParams.js";
 import type { LoadedWorkflow } from "../workflows/loader.js";
 import { cleanupComfyFiles } from "./comfyCleanup.js";
+import { enhanceJobPrompt, readEnhancement, withoutEnhancement } from "./enhanceStep.js";
 import { resolveInputs } from "./inputs.js";
 import type { JobContext } from "./jobContext.js";
 import { JobFailure, MESSAGES, sanitiseFailure } from "./jobFailure.js";
@@ -62,9 +64,18 @@ async function runOnGpu(
     { status: "running", startedAt: ctx.now().toISOString(), progress: 0, error: null },
     [{ type: "status", jobId: job.id, status: "running" }],
   );
-  const inputs = await resolveInputs(ctx, job, loaded, staged);
+  // The values schema is strict, so the marker stays out of resolveInputs/applyParams.
+  const inputs = await resolveInputs(
+    ctx,
+    { ...job, params: withoutEnhancement(job.params) },
+    loaded,
+    staged,
+  );
   const applied = applyParams(loaded.template, loaded.manifest, inputs);
   const snapshot = { ...applied.values };
+  // Only a finished enhancement is kept (it holds the original); a pending one never outlives the run.
+  const enhancement = readEnhancement(job.params);
+  if (enhancement?.state === "done") snapshot[ENHANCE_KEY] = enhancement;
   for (const param of loaded.manifest.params) {
     // Image parameters keep the stored ids, not the ComfyUI file names they were uploaded as.
     if ((param.type === "image" || param.type === "images") && param.id in job.params) {
@@ -147,10 +158,17 @@ export async function processJob(
   try {
     if (active.cancelRequested) return { type: "cancelled" };
     if (!(await isReachable(ctx))) return { type: "requeue", reason: "offline" };
-    // The router model shares the card with ComfyUI; hand the VRAM back before the job needs it.
+    const enhanced = await enhanceJobPrompt(
+      ctx,
+      job,
+      loaded.loaded.manifest,
+      active.controller.signal,
+    );
+    if (active.controller.signal.aborted) return { type: "cancelled" };
+    // The language models share the card with ComfyUI; hand the VRAM back before the job needs it.
     await ctx.releaseHelperModel?.();
     touchedComfy = true;
-    return await runOnGpu(ctx, job, loaded.loaded, active, staged);
+    return await runOnGpu(ctx, enhanced, loaded.loaded, active, staged);
   } catch (err) {
     return classify(ctx, job.id, err);
   } finally {

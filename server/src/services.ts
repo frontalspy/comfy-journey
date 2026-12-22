@@ -12,7 +12,8 @@ import { OwnerRateLimiter } from "./jobs/rateLimiter.js";
 import { recoverInterruptedJobs } from "./jobs/recovery.js";
 import { JobWorker } from "./jobs/worker.js";
 import { LIMITS } from "./limits.js";
-import { unloadModel } from "./prompt/llm.js";
+import { enhanceForWorkflow } from "./prompt/enhance.js";
+import { unloadModels } from "./prompt/llm.js";
 import { createMediaBackend } from "./storage/createMediaBackend.js";
 import type { MediaBackend } from "./storage/mediaBackend.js";
 import { MediaStore } from "./storage/mediaStore.js";
@@ -94,7 +95,8 @@ export async function createAppServices(
     now,
     delay: options.delay ?? realDelay,
     retryDelaysMs: options.retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS,
-    releaseHelperModel: llm ? () => unloadModel(llm, log) : undefined,
+    releaseHelperModel: llm ? () => unloadModels(llm, log) : undefined,
+    enhancePrompt: llm ? (input, cancel) => enhanceForWorkflow(llm, input, cancel) : undefined,
     log,
   };
   const worker = new JobWorker(ctx, options.pollIntervalMs);

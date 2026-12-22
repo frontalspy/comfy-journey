@@ -1,5 +1,6 @@
 import type { ComfyClient } from "../comfy/client.js";
 import type { AppDatabase } from "../db/client.js";
+import type { enhanceForWorkflow, WorkflowEnhancement } from "../prompt/enhance.js";
 import type { MediaStore } from "../storage/mediaStore.js";
 import type { WorkflowRegistry } from "../workflows/registry.js";
 import type { GpuGate } from "./gpuGate.js";
@@ -18,7 +19,12 @@ export interface JobContext {
   delay(ms: number, signal?: AbortSignal): Promise<void>;
   /** Waits between retries after a transient failure; the last entry repeats for outages. */
   retryDelaysMs: readonly number[];
-  /** Frees the VRAM a helper model (the prompt router) holds, just before a job uses the GPU. */
+  /** Frees the VRAM the language models (router, prompt rewriting) hold, before a job uses the GPU. */
   releaseHelperModel?: () => Promise<void>;
+  /** Rewrites a job's prompt with its workflow's guide; absent when no language model is set up. */
+  enhancePrompt?: (
+    input: Parameters<typeof enhanceForWorkflow>[1],
+    cancel: AbortSignal,
+  ) => Promise<WorkflowEnhancement>;
   log: Pick<Console, "warn" | "error">;
 }

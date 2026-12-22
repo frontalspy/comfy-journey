@@ -1,7 +1,7 @@
 import type { UserClient } from "./asUser.js";
 import { until } from "./harness.js";
 
-export type JobBody = { workflowId: string; values: Record<string, unknown> };
+export type JobBody = { workflowId: string; values: Record<string, unknown>; enhance?: boolean };
 
 export const TXT2IMG: JobBody = { workflowId: "fixture-txt2img", values: {} };
 

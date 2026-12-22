@@ -1,5 +1,12 @@
 import { randomUUID } from "node:crypto";
-import type { CreateJobRequest, Job, JobStatus, WorkflowKind } from "@comfy/shared";
+import {
+  type CreateJobRequest,
+  ENHANCE_KEY,
+  type Job,
+  type JobStatus,
+  type WorkflowKind,
+  type WorkflowManifest,
+} from "@comfy/shared";
 import { BadRequestError, ConflictError, HttpError, NotFoundError } from "../core/kit/index.js";
 import type { AppDatabase } from "../db/client.js";
 import { getOwnedImage, imageIdsForJob } from "../images/imageRepo.js";
@@ -8,6 +15,7 @@ import { LIMITS } from "../limits.js";
 import { readSettings } from "../routes/settings.js";
 import type { WorkflowRegistry } from "../workflows/registry.js";
 import { buildValuesSchema } from "../workflows/valuesSchema.js";
+import { promptParamId } from "./enhanceStep.js";
 import type { JobContext } from "./jobContext.js";
 import {
   cancelQueuedJob,
@@ -32,6 +40,28 @@ export const KINDS_FOR_ACTION: Readonly<Record<DerivedAction, readonly WorkflowK
   upscale: ["upscale"],
   animate: ["i2v"],
 };
+
+/**
+ * Whether `enhance: true` can be honoured: the workflow has a guide, a language model is set up,
+ * the prompt has text and no reference picture is chosen (the rewrite cannot see it). Otherwise
+ * the flag is ignored without an error.
+ */
+function wantsEnhancement(
+  ctx: JobContext,
+  request: CreateJobRequest,
+  manifest: WorkflowManifest,
+  values: Record<string, unknown>,
+): boolean {
+  if (!request.enhance || !manifest.promptGuide || !ctx.enhancePrompt) return false;
+  const id = promptParamId(manifest);
+  const prompt = id ? values[id] : undefined;
+  if (typeof prompt !== "string" || !prompt.trim()) return false;
+  return !manifest.params.some((param) => {
+    const value = values[param.id];
+    const set = Array.isArray(value) ? value.length > 0 : typeof value === "string" && value !== "";
+    return (param.type === "image" || param.type === "images") && set;
+  });
+}
 
 export interface JobServiceDeps {
   ctx: JobContext;
@@ -124,12 +154,21 @@ export class JobService {
       throw new HttpError(429, "You already have the maximum number of waiting jobs.");
     }
 
+    // Added after validation: the values schema is strict and knows no marker key.
+    const params: Record<string, unknown> = wantsEnhancement(
+      this.deps.ctx,
+      request,
+      manifest,
+      parsed.data,
+    )
+      ? { ...parsed.data, [ENHANCE_KEY]: { state: "pending" } }
+      : parsed.data;
     const row = {
       id: randomUUID(),
       ownerId,
       workflowId: manifest.id,
       workflowHash: workflow.loaded.hash,
-      params: parsed.data,
+      params,
       status: "queued" as const,
       sourceImageId,
       createdAt: this.deps.ctx.now().toISOString(),

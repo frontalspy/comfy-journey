@@ -10,6 +10,7 @@ import { describeImage } from "../storage/thumbnails.js";
 import { readMp4Size } from "../storage/videoSize.js";
 import type { LoadedWorkflow } from "../workflows/loader.js";
 import { cleanupComfyFiles } from "./comfyCleanup.js";
+import { promptParamId } from "./enhanceStep.js";
 import type { JobContext } from "./jobContext.js";
 import { JobFailure, MESSAGES } from "./jobFailure.js";
 import type { JobRow } from "./jobRepo.js";
@@ -28,9 +29,8 @@ async function fetchOrSkip(ctx: JobContext, ref: ComfyFileRef) {
 }
 
 function promptSummary(loaded: LoadedWorkflow, values: Record<string, unknown>): string {
-  const texts = loaded.manifest.params.filter((param) => param.type === "text");
-  const main = texts.find((param) => param.id === "prompt") ?? texts[0];
-  const value = main ? values[main.id] : undefined;
+  const id = promptParamId(loaded.manifest);
+  const value = id ? values[id] : undefined;
   return typeof value === "string" ? value.trim().slice(0, SUMMARY_LENGTH) : "";
 }
 
