@@ -2,6 +2,7 @@ import type { PublicParam } from "@comfy/shared";
 import { useId } from "react";
 import { Icon } from "../../../../components/Icon";
 import { recommendedStrength } from "../../triggerWords";
+import { ModifierPicker } from "./ModifierPicker";
 
 type ModifiersDefinition = Extract<PublicParam, { type: "modifiers" }>;
 interface Chosen {
@@ -25,7 +26,6 @@ export function ModifiersParam({ param, value, onChange }: ModifiersParamProps) 
   const chosen = chosenOf(value);
   const available = param.choices.filter((choice) => !chosen.some((c) => c.id === choice.value));
   const labelOf = (choiceId: string) => param.choices.find((c) => c.value === choiceId);
-  const triggered = available.filter((choice) => choice.triggerWords?.length);
 
   return (
     <div className="field">
@@ -74,31 +74,16 @@ export function ModifiersParam({ param, value, onChange }: ModifiersParamProps) 
         })}
       </ul>
       {chosen.length < param.maxCount && available.length > 0 ? (
-        <fieldset className="chips" aria-label={`Add ${param.label}`}>
-          {available.map((choice) => (
-            <button
-              key={choice.value}
-              type="button"
-              className="chip"
-              onClick={() =>
-                onChange([
-                  ...chosen,
-                  { id: choice.value, strength: recommendedStrength(param, choice.value) },
-                ])
-              }
-            >
-              <Icon name="plus" size={14} /> {choice.label}
-            </button>
-          ))}
-        </fieldset>
-      ) : null}
-      {chosen.length < param.maxCount && triggered.length > 0 ? (
-        <p className="field-hint">
-          Added automatically when the prompt has its trigger words:{" "}
-          {triggered
-            .map((choice) => `${choice.label} (${choice.triggerWords?.join(", ")})`)
-            .join(" · ")}
-        </p>
+        <ModifierPicker
+          label={param.label}
+          choices={available}
+          onPick={(choiceValue) =>
+            onChange([
+              ...chosen,
+              { id: choiceValue, strength: recommendedStrength(param, choiceValue) },
+            ])
+          }
+        />
       ) : null}
     </div>
   );
