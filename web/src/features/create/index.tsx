@@ -3,12 +3,10 @@ import { EmptyState } from "../../components/EmptyState";
 import { QueryBoundary } from "../../components/QueryBoundary";
 import { useSystem } from "../activity/hooks/useSystem";
 import { hasPictures } from "./attachments";
-import { EnhanceToggle } from "./components/EnhanceToggle";
 import { Feed } from "./components/Feed";
 import { ImageInputBar } from "./components/ImageInputBar";
 import { PromptBar } from "./components/PromptBar";
 import { PromptsSheet } from "./components/PromptsSheet";
-import { QuickDraftChip } from "./components/QuickDraftChip";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { type FormValues, promptText, splitParams } from "./formValues";
 import { useCreateForm } from "./hooks/useCreateForm";
@@ -89,23 +87,6 @@ export function CreateScreen() {
               }
             />
           )}
-          <QuickDraftChip
-            workflows={form.workflows}
-            mode={mode}
-            quickDraft={form.quickDraft}
-            onQuickDraftChange={form.setQuickDraft}
-          />
-          {enhanceAvailable && workflow.enhance === true && promptParam ? (
-            <EnhanceToggle
-              enhance={form.enhance}
-              onEnhanceChange={form.setEnhance}
-              disabledReason={
-                form.attachments.length > 0 || hasPictures(workflow, form.values)
-                  ? "Not used with reference pictures"
-                  : undefined
-              }
-            />
-          ) : null}
           {system.data?.comfyui === "offline" ? (
             <p className="banner banner-bad" role="status">
               ComfyUI is not reachable right now. New creations will wait or fail until it is back.
@@ -118,6 +99,23 @@ export function CreateScreen() {
             values={form.values}
             onChange={triggers.setSetting}
             hiddenParamId={imageParam?.id}
+            quickDraft={
+              modeHasDraft(form.workflows, mode)
+                ? { checked: form.quickDraft, onChange: form.setQuickDraft }
+                : undefined
+            }
+            enhance={
+              enhanceAvailable && workflow.enhance === true && promptParam
+                ? {
+                    checked: form.enhance,
+                    onChange: form.setEnhance,
+                    disabledReason:
+                      form.attachments.length > 0 || hasPictures(workflow, form.values)
+                        ? "Not used with reference pictures."
+                        : undefined,
+                  }
+                : undefined
+            }
           />
           <PromptsSheet
             open={promptsOpen}

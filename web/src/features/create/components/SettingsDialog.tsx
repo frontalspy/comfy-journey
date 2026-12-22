@@ -2,6 +2,7 @@ import type { PublicParam, PublicWorkflow } from "@comfy/shared";
 import { Icon } from "../../../components/Icon";
 import { ModalDialog } from "../../../components/ModalDialog";
 import { activeAspect, aspectOptions, type FormValues, splitParams } from "../formValues";
+import { GenerationSwitches, type SwitchState } from "./GenerationSwitches";
 import { ParamField } from "./params/ParamField";
 
 interface SettingsDialogProps {
@@ -12,6 +13,8 @@ interface SettingsDialogProps {
   onChange: (paramId: string, value: unknown) => void;
   /** A parameter the Create bar already handles, so it is not repeated here. */
   hiddenParamId?: string;
+  quickDraft?: SwitchState;
+  enhance?: SwitchState;
 }
 
 /** Size, count and every other setting: a popover on desktop, a bottom sheet on a phone. */
@@ -22,6 +25,8 @@ export function SettingsDialog({
   values,
   onChange,
   hiddenParamId,
+  quickDraft,
+  enhance,
 }: SettingsDialogProps) {
   const split = splitParams(workflow);
   const aspects = split.width && split.height ? aspectOptions(split.width, split.height) : [];
@@ -49,6 +54,8 @@ export function SettingsDialog({
         </button>
       </div>
       <div className="sheet-body">
+        <GenerationSwitches quickDraft={quickDraft} enhance={enhance} />
+
         {split.width && split.height ? (
           <fieldset className="field" aria-labelledby="settings-aspect">
             <div className="field-label">
