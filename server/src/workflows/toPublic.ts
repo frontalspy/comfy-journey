@@ -38,6 +38,7 @@ export function toPublicWorkflow(
     kind: manifest.kind,
     nsfw: manifest.nsfw,
     draftOf: manifest.draftOf,
+    enhance: Boolean(manifest.promptGuide),
     preview: manifest.preview,
     params: manifest.params.map(toPublicParam),
     available: health.available,

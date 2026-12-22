@@ -139,6 +139,13 @@ export function checkManifestTargets(
       }
     }
   }
+  const guide = manifest.promptGuide;
+  if (guide?.guide === "video-shots") {
+    const duration = manifest.params.find((param) => param.id === guide.durationParam);
+    if (duration?.type !== "int" && duration?.type !== "float") {
+      issues.push("promptGuide: durationParam must name an int or float param");
+    }
+  }
   for (const nodeId of manifest.outputNodes ?? []) {
     if (!template[nodeId]) issues.push(`outputNodes: no node ${nodeId}`);
   }

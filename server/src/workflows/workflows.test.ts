@@ -202,6 +202,31 @@ describe("toPublicWorkflow", () => {
     expect(JSON.stringify(dto)).not.toContain("nodeId");
     expect(publicWorkflowSchema.parse(dto).unavailableReason).toBe("Missing model");
   });
+
+  it("marks a workflow with a prompt guide as enhanceable, and keeps the guide server-side", async () => {
+    const { manifest } = await fixture();
+    const health = { available: true, unavailableReason: null };
+    expect(toPublicWorkflow(manifest, health).enhance).toBe(false);
+    const guided = { ...manifest, promptGuide: { guide: "krea2" as const } };
+    const dto = toPublicWorkflow(guided, health);
+    expect(dto.enhance).toBe(true);
+    expect(JSON.stringify(dto)).not.toContain("promptGuide");
+  });
+});
+
+describe("video prompt guide", () => {
+  it("needs a durationParam naming an int or float param", async () => {
+    const { manifest, template } = await fixture();
+    const guided = (durationParam?: string): WorkflowManifest => ({
+      ...manifest,
+      promptGuide: { guide: "video-shots", durationParam },
+    });
+    const issue = "promptGuide: durationParam must name an int or float param";
+    expect(checkManifestTargets(guided("steps"), template)).toEqual([]);
+    expect(checkManifestTargets(guided(), template)).toEqual([issue]);
+    expect(checkManifestTargets(guided("nope"), template)).toEqual([issue]);
+    expect(checkManifestTargets(guided("sampler"), template)).toEqual([issue]);
+  });
 });
 
 describe("checkWorkflowHealth", () => {
