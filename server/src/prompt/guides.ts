@@ -8,6 +8,8 @@ export interface GuideOptions {
   durationSeconds?: number;
   /** Trigger words that must survive in the finished prompt. */
   phrases: readonly string[];
+  /** A voice recording is attached as <Audio 1> (video guide only). */
+  voice?: boolean;
 }
 
 /** How the model is called for each guide. */
@@ -46,7 +48,12 @@ LENGTH
 About 60-100 words.`;
 }
 
-function videoPrompt({ durationSeconds, phrases }: GuideOptions): string {
+const NO_REFERENCES =
+  "No reference pictures, video or audio are attached: describe everything from the text alone.";
+const VOICE_REFERENCE =
+  "A voice recording is attached as <Audio 1>. No reference pictures or video are attached. Give that voice to the first speaker: write their lines as `says using <Audio 1> as their vocal timbre reference, <d>[English] the words</d>`.";
+
+function videoPrompt({ durationSeconds, phrases, voice }: GuideOptions): string {
   const phraseRule =
     phrases.length > 0
       ? `- Write these phrases verbatim in the visual style line: ${phrases.join(", ")}.\n`
@@ -55,7 +62,7 @@ function videoPrompt({ durationSeconds, phrases }: GuideOptions): string {
 
 INPUT
 The user writes freely in plain language, from a few words to a rambling paragraph. Infer everything below silently and never ask questions.
-The video is exactly ${durationSeconds ?? DEFAULT_DURATION_SECONDS} seconds long. No reference pictures, video or audio are attached: describe everything from the text alone.
+The video is exactly ${durationSeconds ?? DEFAULT_DURATION_SECONDS} seconds long. ${voice ? VOICE_REFERENCE : NO_REFERENCES}
 
 READING THE TEXT
 - Separate what should be seen, heard, spoken and shown as text.

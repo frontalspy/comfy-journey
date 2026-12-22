@@ -6,7 +6,7 @@ import { z } from "zod";
 // Workflow manifest (server-side file, workflows/<id>/manifest.json)
 // ---------------------------------------------------------------------------
 
-export const WORKFLOW_KINDS = ["txt2img", "img2img", "upscale", "i2v", "t2v"] as const;
+export const WORKFLOW_KINDS = ["txt2img", "img2img", "upscale", "i2v", "t2v", "t2a"] as const;
 export const workflowKindSchema = z.enum(WORKFLOW_KINDS);
 export type WorkflowKind = z.infer<typeof workflowKindSchema>;
 
@@ -117,6 +117,29 @@ const imagesShape = {
   maxCount: z.number().int().min(1).max(12),
 };
 
+/**
+ * A voice recording used as a reference. The value is a stored sound's id (an upload or an earlier
+ * result); the server uploads it to ComfyUI itself. Always optional.
+ */
+const audioShape = {
+  ...paramBase,
+  type: z.literal("audio"),
+  default: z.null().default(null),
+};
+
+/** Where a media loader reference goes and how its file names are written there. */
+const mediaLoaderShape = {
+  /** The input that receives the encoded list. Several params may share one. */
+  target: paramTargetSchema,
+  /**
+   * How the uploaded file names become the input's value. "h3-media-state" is the JSON list the
+   * H3 media loader reads: [{kind:"picture"|"audio", file:"<subfolder>/<name> [input]", ...}].
+   */
+  encoder: z.enum(["h3-media-state"]),
+  /** ComfyUI input subfolder the files are uploaded to (server-chosen, e.g. "comfy"). */
+  uploadSubfolder: z.string().regex(/^[a-z0-9_-]{1,40}$/),
+};
+
 /** A parameter as the browser sees it: no target. */
 export const publicParamSchema = z.discriminatedUnion("type", [
   z.object(textShape),
@@ -128,6 +151,7 @@ export const publicParamSchema = z.discriminatedUnion("type", [
   z.object(imageShape),
   z.object({ ...modifiersShape, choices: z.array(z.object(modifierChoiceShape)).min(1) }),
   z.object(imagesShape),
+  z.object(audioShape),
 ]);
 export type PublicParam = z.infer<typeof publicParamSchema>;
 
@@ -180,18 +204,8 @@ export const manifestParamSchema = z.discriminatedUnion("type", [
       }),
     }),
   }),
-  z.object({
-    ...imagesShape,
-    /** The input that receives the encoded list. */
-    target: paramTargetSchema,
-    /**
-     * How the uploaded file names become the input's value. "h3-media-state" is the JSON list the
-     * H3 media loader reads: [{kind:"picture", file:"<subfolder>/<name> [input]", ...}].
-     */
-    encoder: z.enum(["h3-media-state"]),
-    /** ComfyUI input subfolder the images are uploaded to (server-chosen, e.g. "comfy"). */
-    uploadSubfolder: z.string().regex(/^[a-z0-9_-]{1,40}$/),
-  }),
+  z.object({ ...imagesShape, ...mediaLoaderShape }),
+  z.object({ ...audioShape, ...mediaLoaderShape }),
 ]);
 export type ManifestParam = z.infer<typeof manifestParamSchema>;
 export type ParamType = ManifestParam["type"];
@@ -335,7 +349,7 @@ export const imageSchema = z.object({
   id: z.string(),
   /** Null for an upload (no job made it). */
   jobId: z.string().nullable(),
-  kind: z.enum(["image", "video"]),
+  kind: z.enum(["image", "video", "audio"]),
   width: z.number().int().nullable(),
   height: z.number().int().nullable(),
   mime: z.string(),
@@ -358,7 +372,7 @@ export const imageSchema = z.object({
 export type AppImage = z.infer<typeof imageSchema>;
 
 export const imageListQuerySchema = z.object({
-  kind: z.enum(["image", "video"]).optional(),
+  kind: z.enum(["image", "video", "audio"]).optional(),
   favourite: z.enum(["true", "false"]).optional(),
   nsfw: z.enum(["true", "false"]).optional(),
   workflowId: workflowIdSchema.optional(),

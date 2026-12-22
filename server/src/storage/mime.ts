@@ -1,4 +1,4 @@
-export type MediaKind = "image" | "video";
+export type MediaKind = "image" | "video" | "audio";
 
 const KNOWN: Readonly<Record<string, { ext: string; kind: MediaKind }>> = {
   "image/png": { ext: "png", kind: "image" },
@@ -9,6 +9,11 @@ const KNOWN: Readonly<Record<string, { ext: string; kind: MediaKind }>> = {
   "video/webm": { ext: "webm", kind: "video" },
   "video/x-matroska": { ext: "mkv", kind: "video" },
   "video/quicktime": { ext: "mov", kind: "video" },
+  "audio/wav": { ext: "wav", kind: "audio" },
+  "audio/mpeg": { ext: "mp3", kind: "audio" },
+  "audio/flac": { ext: "flac", kind: "audio" },
+  "audio/ogg": { ext: "ogg", kind: "audio" },
+  "audio/mp4": { ext: "m4a", kind: "audio" },
 };
 
 const BY_EXTENSION: Readonly<Record<string, string>> = {
@@ -21,6 +26,11 @@ const BY_EXTENSION: Readonly<Record<string, string>> = {
   webm: "video/webm",
   mkv: "video/x-matroska",
   mov: "video/quicktime",
+  wav: "audio/wav",
+  mp3: "audio/mpeg",
+  flac: "audio/flac",
+  ogg: "audio/ogg",
+  m4a: "audio/mp4",
 };
 
 /** Only these output types are kept; anything else from ComfyUI is dropped, never served. */
@@ -30,8 +40,8 @@ export function describeMime(mime: string): { ext: string; kind: MediaKind } | u
 
 /**
  * What a ComfyUI output file is, judged by its name (the header /view sends is not trusted to
- * be specific): gif/png/jpg/webp are images, mp4/webm/mkv/mov are videos, anything else
- * (audio, text, ...) is undefined and ignored.
+ * be specific): gif/png/jpg/webp are images, mp4/webm/mkv/mov are videos, wav/mp3/flac/ogg/m4a
+ * are sounds, anything else (text, ...) is undefined and ignored.
  */
 export function describeFilename(
   filename: string,

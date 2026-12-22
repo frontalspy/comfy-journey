@@ -12,10 +12,10 @@ from typing import Any, Dict, List, Mapping
 MAX_ENTRIES = 64
 MIN_TOKEN_LENGTH = 16
 
-# The only subfolder of ComfyUI's input directory Comfy stages reference images into,
+# The only subfolder of ComfyUI's input directory Comfy stages references into,
 # and the only file names it uses there (comfy-<uuid>.<ext>).
 INPUT_SUBFOLDER = "comfy"
-INPUT_NAME = re.compile(r"comfy-[0-9a-fA-F-]{36}\.(png|jpe?g|webp|gif)")
+INPUT_NAME = re.compile(r"comfy-[0-9a-fA-F-]{36}\.(png|jpe?g|webp|gif|wav|mp3|flac|ogg|m4a)")
 
 # One path segment: starts with a letter, digit or underscore (so never "." or ".."), then a
 # conservative set. No slash, backslash, colon, NUL or other control characters.

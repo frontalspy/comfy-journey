@@ -7,7 +7,8 @@ function toPublicParam(param: WorkflowManifest["params"][number]): PublicParam {
       const { chain: _chain, applyToClip: _clip, choices, ...rest } = param;
       return { ...rest, choices: choices.map(({ file: _file, ...choice }) => choice) };
     }
-    case "images": {
+    case "images":
+    case "audio": {
       const { target: _target, encoder: _encoder, uploadSubfolder: _folder, ...rest } = param;
       return rest;
     }

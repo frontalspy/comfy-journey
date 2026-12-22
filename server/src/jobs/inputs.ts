@@ -15,12 +15,17 @@ interface StoredInput {
   ext: string;
 }
 
-async function load(ctx: JobContext, ownerId: string, imageId: unknown): Promise<StoredInput> {
+async function load(
+  ctx: JobContext,
+  ownerId: string,
+  imageId: unknown,
+  kind: "image" | "audio" = "image",
+): Promise<StoredInput> {
   // The owner filter is in the query: someone else's image is simply "not there".
   const record =
     typeof imageId === "string" ? await getOwnedImage(ctx.db, ownerId, imageId) : undefined;
   const ext = record ? describeMime(record.row.mime)?.ext : undefined;
-  if (record?.row.kind !== "image" || !ext) throw new JobFailure(MESSAGES.noSource);
+  if (record?.row.kind !== kind || !ext) throw new JobFailure(MESSAGES.noSource);
   return { record, ext };
 }
 
@@ -49,7 +54,8 @@ async function sendToComfy(
 
 /**
  * Turns the stored image ids in a job's values into what the graph needs: an `image` parameter
- * becomes the ComfyUI file name it was uploaded under, an `images` parameter a ResolvedImage list.
+ * becomes the ComfyUI file name it was uploaded under, an `images` parameter a ResolvedImage list,
+ * an `audio` parameter one ResolvedImage with no size.
  * Every id is re-checked against the job owner here (a worker never trusts the stored snapshot),
  * the combined size is capped before anything is read or sent, and ComfyUI only ever sees
  * server-generated file names. The ids themselves stay in `job.params` for the snapshot. Every file
@@ -70,6 +76,8 @@ export async function resolveInputs(
     const value = values[param.id];
     if (param.type === "image" && typeof value === "string") {
       single.set(param.id, await load(ctx, job.ownerId, value));
+    } else if (param.type === "audio" && typeof value === "string") {
+      single.set(param.id, await load(ctx, job.ownerId, value, "audio"));
     } else if (param.type === "images" && Array.isArray(value)) {
       const items: StoredInput[] = [];
       for (const imageId of value) items.push(await load(ctx, job.ownerId, imageId));
@@ -83,7 +91,13 @@ export async function resolveInputs(
 
   for (const param of loaded.manifest.params) {
     const one = single.get(param.id);
-    if (one) values[param.id] = (await sendToComfy(ctx, one, undefined, staged)).file;
+    if (one && param.type === "audio") {
+      const sent = await sendToComfy(ctx, one, param.uploadSubfolder, staged);
+      const name = one.record.row.promptSummary || sent.name;
+      values[param.id] = { file: sent.file, name, width: null, height: null };
+    } else if (one) {
+      values[param.id] = (await sendToComfy(ctx, one, undefined, staged)).file;
+    }
     const many = lists.get(param.id);
     if (many && param.type === "images") {
       const resolved: ResolvedImage[] = [];

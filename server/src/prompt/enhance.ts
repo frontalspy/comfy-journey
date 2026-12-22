@@ -128,6 +128,9 @@ export async function enhanceForWorkflow(
         medium: guide.medium,
         durationSeconds: seconds,
         phrases,
+        voice: manifest.params.some(
+          (p) => p.type === "audio" && typeof values[p.id] === "string" && values[p.id] !== "",
+        ),
       }),
       user: prompt,
       maxTokens: settings.maxTokens,

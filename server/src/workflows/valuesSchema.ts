@@ -100,6 +100,10 @@ export function paramValueSchema(
       const item = options.images === "resolved" ? resolvedImageSchema : z.string().min(1).max(200);
       return z.array(item).min(param.minCount).max(param.maxCount).default(param.default);
     }
+    case "audio":
+      return (
+        options.images === "resolved" ? resolvedImageSchema : z.string().min(1).max(200)
+      ).optional();
   }
 }
 

@@ -67,6 +67,40 @@ export async function normaliseUpload(bytes: Buffer): Promise<NormalisedUpload> 
   }
 }
 
+const ascii = (bytes: Buffer, at: number, text: string): boolean =>
+  bytes.toString("latin1", at, at + text.length) === text;
+
+/** A sound file by its leading bytes (the declared type and name are never trusted). */
+export function sniffAudio(bytes: Buffer): { ext: string; mime: string } | undefined {
+  if (ascii(bytes, 0, "RIFF") && ascii(bytes, 8, "WAVE")) return { ext: "wav", mime: "audio/wav" };
+  if (ascii(bytes, 0, "fLaC")) return { ext: "flac", mime: "audio/flac" };
+  if (ascii(bytes, 0, "OggS")) return { ext: "ogg", mime: "audio/ogg" };
+  if (ascii(bytes, 4, "ftypM4A ")) return { ext: "m4a", mime: "audio/mp4" };
+  // An ID3 tag, or an MPEG layer III frame header.
+  const frame = bytes[0] === 0xff && ((bytes[1] ?? 0) & 0xe6) === 0xe2;
+  if (ascii(bytes, 0, "ID3") || frame) return { ext: "mp3", mime: "audio/mpeg" };
+  return undefined;
+}
+
+interface StoredUpload {
+  kind: "image" | "audio";
+  bytes: Buffer;
+  ext: string;
+  mime: string;
+  width: number | null;
+  height: number | null;
+  thumbnail: Buffer | null;
+}
+
+/** A picture is re-encoded and gets a thumbnail; a sound is kept as sent. */
+async function prepareUpload(bytes: Buffer): Promise<StoredUpload> {
+  // shortcut: a sound keeps its own tags (title, artist); re-encode here if that metadata matters.
+  const sound = sniffAudio(bytes);
+  if (sound) return { ...sound, kind: "audio", bytes, width: null, height: null, thumbnail: null };
+  const picture = await normaliseUpload(bytes);
+  return { ...picture, kind: "image", thumbnail: (await describeImage(picture.bytes)).thumbnail };
+}
+
 export interface UploadInput {
   ownerId: string;
   originalName: string;
@@ -89,27 +123,26 @@ export async function assertUploadRoom(db: AppDatabase, ownerId: string): Promis
 /** Validates, normalises, stores (file + thumbnail) and records one upload. */
 export async function storeUpload(deps: UploadDeps, input: UploadInput): Promise<AppImage> {
   const { db, store, now } = deps;
-  const normalised = await normaliseUpload(input.buffer);
-  const facts = await describeImage(normalised.bytes);
+  const upload = await prepareUpload(input.buffer);
   const written: { media: string | null; thumb: string | null } = { media: null, thumb: null };
   const id = randomUUID();
   try {
-    written.media = await store.write("media", input.ownerId, normalised.bytes, normalised.ext);
-    if (facts.thumbnail) {
-      written.thumb = await store.write("thumbs", input.ownerId, facts.thumbnail, "webp");
+    written.media = await store.write("media", input.ownerId, upload.bytes, upload.ext);
+    if (upload.thumbnail) {
+      written.thumb = await store.write("thumbs", input.ownerId, upload.thumbnail, "webp");
     }
     await insertImage(db, {
       id,
       jobId: null,
       ownerId: input.ownerId,
-      kind: "image",
+      kind: upload.kind,
       source: "upload",
       fileKey: written.media,
       thumbKey: written.thumb,
-      width: normalised.width,
-      height: normalised.height,
-      mime: normalised.mime,
-      bytes: normalised.bytes.byteLength,
+      width: upload.width,
+      height: upload.height,
+      mime: upload.mime,
+      bytes: upload.bytes.byteLength,
       promptSummary: sanitiseUploadName(input.originalName),
       createdAt: now().toISOString(),
     });

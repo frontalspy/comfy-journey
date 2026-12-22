@@ -58,6 +58,8 @@ export function routeCandidates(
       const { min, max } = pictureBounds(manifest);
       return (
         !manifest.draftOf &&
+        // A voice line is asked for by name, never guessed from a prompt.
+        manifest.kind !== "t2a" &&
         Boolean(manifest.useWhen) &&
         manifest.params.some((param) => param.type === "text") &&
         isVideo(manifest) === (query.mode === "video") &&

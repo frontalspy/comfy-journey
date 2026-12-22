@@ -22,7 +22,7 @@ export function toImageDto(record: ImageRecord): AppImage {
   return {
     id: row.id,
     jobId: row.jobId,
-    kind: row.kind === "video" ? "video" : "image",
+    kind: row.kind === "video" || row.kind === "audio" ? row.kind : "image",
     source: row.source === "upload" ? "upload" : "generated",
     width: row.width,
     height: row.height,

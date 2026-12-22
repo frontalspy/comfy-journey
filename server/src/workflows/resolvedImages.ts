@@ -28,19 +28,26 @@ function freshUid(random: () => number): string {
   return uid;
 }
 
-/** The JSON string the H3 media loader keeps in its `media_state` input. */
-export function encodeH3MediaState(images: readonly ResolvedImage[], random: () => number): string {
-  return JSON.stringify(
-    images.map((image) => ({
-      kind: "picture",
-      file: `${image.file} [input]`,
-      name: image.name,
-      duration: null,
-      width: image.width,
-      height: image.height,
-      has_audio: false,
-      audio_mode: "off",
-      uid: freshUid(random),
-    })),
-  );
+/** The most of a voice clip the model is given. */
+const MAX_VOICE_SECONDS = 45;
+
+/** Entries for the JSON list the H3 media loader keeps in its `media_state` input. */
+export function h3MediaItems(
+  kind: "picture" | "audio",
+  files: readonly ResolvedImage[],
+  random: () => number,
+): object[] {
+  const sound = kind === "audio";
+  return files.map((file) => ({
+    kind,
+    file: `${file.file} [input]`,
+    name: file.name,
+    duration: null,
+    width: file.width,
+    height: file.height,
+    has_audio: sound,
+    audio_mode: sound ? "standalone" : "off",
+    ...(sound ? { trim: { start: 0, end: MAX_VOICE_SECONDS } } : {}),
+    uid: freshUid(random),
+  }));
 }

@@ -74,6 +74,8 @@ export async function storeJobOutputs(
     for (const ref of refs) {
       const described = describeFilename(ref.filename);
       if (!described) continue;
+      // Sound is a result only of a workflow that makes sound; elsewhere it is a by-product.
+      if (described.kind === "audio" && loaded.manifest.kind !== "t2a") continue;
       const output = await fetchOrSkip(ctx, ref);
       if (!output) continue;
       const facts =

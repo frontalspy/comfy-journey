@@ -46,19 +46,22 @@ function writeImageInputWorkflow(root: string, { id, kind, nsfw }: Params): void
   fs.writeFileSync(path.join(dir, "manifest.json"), JSON.stringify(manifest));
 }
 
-/** A graph whose only input is a list of reference images (the "images" parameter). */
-function writeReferencesWorkflow(root: string): void {
-  const dir = path.join(root, "fixture-refs");
+/**
+ * A graph with one media loader taking reference images and a voice clip. "fixture-voice" is the
+ * same graph as a workflow that returns sound.
+ */
+function writeReferencesWorkflow(root: string, id: string, kind: string): void {
+  const dir = path.join(root, id);
   fs.mkdirSync(dir, { recursive: true });
   const template = {
     "5": { class_type: "FixtureMediaLoader", inputs: { media_state: "[]" } },
     "9": { class_type: "SaveImage", inputs: { filename_prefix: "fixture", images: ["5", 0] } },
   };
   const manifest = {
-    id: "fixture-refs",
-    name: "Fixture references",
+    id,
+    name: `Fixture ${kind} references`,
     description: "TEST FIXTURE ONLY",
-    kind: "txt2img",
+    kind,
     nsfw: false,
     params: [
       {
@@ -67,6 +70,14 @@ function writeReferencesWorkflow(root: string): void {
         type: "images",
         minCount: 0,
         maxCount: 3,
+        encoder: "h3-media-state",
+        uploadSubfolder: "comfy",
+        target: { nodeId: "5", input: "media_state" },
+      },
+      {
+        id: "voice",
+        label: "Voice clip",
+        type: "audio",
         encoder: "h3-media-state",
         uploadSubfolder: "comfy",
         target: { nodeId: "5", input: "media_state" },
@@ -91,6 +102,7 @@ export function writeTestWorkflows(parentDir: string): string {
   writeImageInputWorkflow(root, { id: "fixture-img2img", kind: "img2img", nsfw: false });
   writeImageInputWorkflow(root, { id: "fixture-upscale", kind: "upscale", nsfw: false });
   writeImageInputWorkflow(root, { id: "fixture-i2v", kind: "i2v", nsfw: false });
-  writeReferencesWorkflow(root);
+  writeReferencesWorkflow(root, "fixture-refs", "txt2img");
+  writeReferencesWorkflow(root, "fixture-voice", "t2a");
   return root;
 }

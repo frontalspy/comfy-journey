@@ -134,16 +134,19 @@ export class JobService {
     // exists (a stored image id is a UUID; the 404 convention applies to routes addressing a row).
     let sourceImageId: string | null = null;
     for (const param of manifest.params) {
-      if (param.type !== "image" && param.type !== "images") continue;
+      if (param.type !== "image" && param.type !== "images" && param.type !== "audio") continue;
       const value = parsed.data[param.id];
       const ids = typeof value === "string" ? [value] : Array.isArray(value) ? value : [];
+      const kind = param.type === "audio" ? "audio" : "image";
       for (const imageId of ids) {
         const source =
           typeof imageId === "string" ? await getOwnedImage(this.db, ownerId, imageId) : undefined;
-        if (source?.row.kind !== "image") {
-          throw new BadRequestError(`${param.label}: choose one of your images`);
+        if (source?.row.kind !== kind) {
+          const wanted = kind === "audio" ? "voice clips" : "images";
+          throw new BadRequestError(`${param.label}: choose one of your ${wanted}`);
         }
-        sourceImageId ??= imageId as string;
+        // Lineage follows pictures only: a voice clip is not what a video was made from.
+        if (kind === "image") sourceImageId ??= imageId as string;
       }
     }
 

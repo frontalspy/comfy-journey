@@ -1,7 +1,7 @@
 import type { WorkflowManifest } from "@comfy/shared";
 import type { ComfyWorkflow } from "../comfy/types.js";
 import { type ChosenModifier, insertModifierChain } from "./modifierChain.js";
-import { encodeH3MediaState, type ResolvedImage } from "./resolvedImages.js";
+import { h3MediaItems, type ResolvedImage } from "./resolvedImages.js";
 import { buildValuesSchema } from "./valuesSchema.js";
 
 export class WorkflowParamsError extends Error {
@@ -53,6 +53,8 @@ export function applyParams(
   const resolved: Record<string, unknown> = { ...parsed.data };
   const workflow = structuredClone(template);
   const removals = new Set<string>();
+  // Picture and sound params may feed one media loader input, so its list is written once.
+  const media = new Map<string, { nodeId: string; input: string; items: object[] }>();
 
   for (const param of manifest.params) {
     let value = resolved[param.id];
@@ -77,8 +79,22 @@ export function applyParams(
     if (value === undefined || !param.target) continue;
     const node = workflow[param.target.nodeId];
     if (!node) throw new WorkflowParamsError([`${param.id}: target node is missing`]);
-    node.inputs[param.target.input] =
-      param.type === "images" ? encodeH3MediaState(value as ResolvedImage[], random) : value;
+    if (param.type !== "images" && param.type !== "audio") {
+      node.inputs[param.target.input] = value;
+      continue;
+    }
+    const key = `${param.target.nodeId}.${param.target.input}`;
+    const list = media.get(key) ?? { ...param.target, items: [] };
+    list.items.push(
+      ...(param.type === "images"
+        ? h3MediaItems("picture", value as ResolvedImage[], random)
+        : h3MediaItems("audio", [value as ResolvedImage], random)),
+    );
+    media.set(key, list);
+  }
+  for (const { nodeId, input, items } of media.values()) {
+    const node = workflow[nodeId];
+    if (node) node.inputs[input] = JSON.stringify(items);
   }
   for (const nodeId of removals) delete workflow[nodeId];
   // A removed picture loader must not leave a dangling link in the node that read it.
