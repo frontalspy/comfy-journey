@@ -5,11 +5,12 @@ import {
   routePromptRequestSchema,
   type SuggestModifiersResponse,
   suggestModifiersRequestSchema,
+  type WorkflowManifest,
 } from "@comfy/shared";
 import { type Request, type Response, Router } from "express";
 import type { LlmConfig } from "../config.js";
 import { HttpError, NotFoundError, parseBody } from "../core/kit/index.js";
-import { enhancePrompt } from "../prompt/enhance.js";
+import { enhanceForWorkflow, enhancePrompt } from "../prompt/enhance.js";
 import { routeCandidates, routeWorkflow } from "../prompt/route.js";
 import { choicesForModel, suggestModifiers, withRecommendedStrengths } from "../prompt/suggest.js";
 import type { AppServices } from "../services.js";
@@ -56,20 +57,53 @@ export function promptRoutes(services: AppServices): Router {
     }
   }
 
+  /**
+   * The workflow, and whether this owner has NSFW content on. The registry already dropped nsfw
+   * workflows and choices when the server forbids them.
+   */
+  async function visibleWorkflow(
+    ownerId: string,
+    workflowId: string,
+  ): Promise<{ workflow: WorkflowManifest; nsfwVisible: boolean }> {
+    const workflow = services.ctx.registry.get(workflowId)?.loaded.manifest;
+    const { nsfwVisible } = await readSettings(services.db, ownerId);
+    if (!workflow || (workflow.nsfw && !nsfwVisible)) throw new NotFoundError("Workflow not found");
+    return { workflow, nsfwVisible };
+  }
+
   router.post("/prompt/enhance", async (req, res) => {
-    const { llm } = admit(req);
+    const { llm, ownerId } = admit(req);
     const input = parseBody(enhancePromptRequestSchema, req.body);
-    const prompt = await askModel(res, "enhance", (cancel) => enhancePrompt(llm, input, cancel));
-    res.json({ prompt } satisfies EnhancePromptResponse);
+    if (!input.workflowId) {
+      const prompt = await askModel(res, "enhance", (cancel) => enhancePrompt(llm, input, cancel));
+      res.json({ prompt } satisfies EnhancePromptResponse);
+      return;
+    }
+    const { workflow } = await visibleWorkflow(ownerId, input.workflowId);
+    if (!workflow.promptGuide) {
+      const kind = input.workflowKind ?? workflow.kind;
+      const prompt = await askModel(res, "enhance", (cancel) =>
+        enhancePrompt(llm, { ...input, workflowKind: kind }, cancel),
+      );
+      res.json({ prompt, changed: true } satisfies EnhancePromptResponse);
+      return;
+    }
+    const result = await askModel(res, "enhance", (cancel) =>
+      enhanceForWorkflow(
+        llm,
+        { manifest: workflow, prompt: input.prompt, values: input.values ?? {} },
+        cancel,
+      ),
+    );
+    if (result.reason)
+      services.ctx.log.warn(`[enhance] left the prompt as it was: ${result.reason}`);
+    res.json({ prompt: result.prompt, changed: result.changed } satisfies EnhancePromptResponse);
   });
 
   router.post("/prompt/suggest-modifiers", async (req, res) => {
     const { llm, ownerId } = admit(req);
     const input = parseBody(suggestModifiersRequestSchema, req.body);
-    // The registry already dropped nsfw workflows and choices when the server forbids them.
-    const workflow = services.ctx.registry.get(input.workflowId)?.loaded.manifest;
-    const { nsfwVisible } = await readSettings(services.db, ownerId);
-    if (!workflow || (workflow.nsfw && !nsfwVisible)) throw new NotFoundError("Workflow not found");
+    const { workflow, nsfwVisible } = await visibleWorkflow(ownerId, input.workflowId);
     const param = workflow.params.find((p) => p.type === "modifiers");
     if (param?.type !== "modifiers") throw new NotFoundError("This workflow has no LoRAs.");
 

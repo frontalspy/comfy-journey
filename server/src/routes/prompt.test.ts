@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import request from "supertest";
 import { afterEach, describe, expect, it } from "vitest";
 import type { LlmConfig } from "../config.js";
@@ -124,5 +126,70 @@ describe("POST /api/prompt/enhance", () => {
       expect((await enhance(alice, { prompt: "a fox" })).status).toBe(200);
     }
     expect((await enhance(alice, { prompt: "a fox" })).status).toBe(429);
+  });
+});
+
+describe("POST /api/prompt/enhance with a workflow", () => {
+  const FIXTURE = path.resolve(import.meta.dirname, "../test/fixtures/fixture-txt2img");
+
+  /** Copies the txt2img fixture as a guided workflow and a guided NSFW one, then reloads. */
+  async function addGuidedWorkflows(h: Harness): Promise<void> {
+    const source = JSON.parse(fs.readFileSync(path.join(FIXTURE, "manifest.json"), "utf8"));
+    for (const [id, nsfw] of [
+      ["fixture-guided", false],
+      ["fixture-guided-nsfw", true],
+    ] as const) {
+      const dir = path.join(h.services.config.workflowsDir, id);
+      fs.cpSync(FIXTURE, dir, { recursive: true });
+      const promptGuide = { guide: "krea2" };
+      fs.writeFileSync(
+        path.join(dir, "manifest.json"),
+        JSON.stringify({ ...source, id, nsfw, promptGuide }),
+      );
+    }
+    await h.services.ctx.registry.refresh();
+  }
+
+  async function guided(answer: Answer) {
+    const made = await setup(answer);
+    await addGuidedWorkflows(made.h);
+    return made;
+  }
+
+  it("rewrites with the workflow's guide and reports the change", async () => {
+    const { alice, fake } = await guided(json(200, completion("A photograph of a fox in snow.")));
+    const res = await enhance(alice, { prompt: "a fox", workflowId: "fixture-guided" });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ prompt: "A photograph of a fox in snow.", changed: true });
+    const messages = fake.calls[0]?.body.messages as { content: string }[];
+    expect(messages[0]?.content).toMatch(/Krea 2/);
+  });
+
+  it("leaves a long prompt alone without asking the model", async () => {
+    const { alice, fake } = await guided(json(200, completion("unused")));
+    const long = Array.from({ length: 70 }, (_, i) => `word${i}`).join(" ");
+    const res = await enhance(alice, { prompt: long, workflowId: "fixture-guided" });
+    expect(res.body).toEqual({ prompt: long, changed: false });
+    expect(fake.calls).toHaveLength(0);
+  });
+
+  it("uses the generic rewrite for a workflow without a guide", async () => {
+    const { alice, fake } = await guided(json(200, completion("A fox in a field.")));
+    const res = await enhance(alice, { prompt: "a fox", workflowId: "fixture-txt2img" });
+    expect(res.body).toEqual({ prompt: "A fox in a field.", changed: true });
+    const messages = fake.calls[0]?.body.messages as { content: string }[];
+    expect(messages[0]?.content).toMatch(/image generation model/);
+  });
+
+  it("answers 404 for an unknown workflow, and for an NSFW one that is hidden", async () => {
+    const { alice, fake } = await guided(json(200, completion("A fox.")));
+    expect((await enhance(alice, { prompt: "a fox", workflowId: "nope" })).status).toBe(404);
+    const hidden = await enhance(alice, { prompt: "a fox", workflowId: "fixture-guided-nsfw" });
+    expect(hidden.status).toBe(404);
+    expect(fake.calls).toHaveLength(0);
+
+    expect((await alice.put("/api/settings").send({ nsfwVisible: true })).status).toBe(200);
+    const shown = await enhance(alice, { prompt: "a fox", workflowId: "fixture-guided-nsfw" });
+    expect(shown.status).toBe(200);
   });
 });
