@@ -64,6 +64,8 @@ export function PromptsSheet({
           <EnhancePrompt
             prompt={prompt}
             workflowKind={workflow.kind}
+            workflowId={workflow.id}
+            values={values}
             onAcceptSuggestion={pickPrompt}
           />
         ) : null}
