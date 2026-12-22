@@ -4,12 +4,10 @@ import type { MediaMode } from "../mediaMode";
 interface ModeToggleProps {
   mode: MediaMode;
   onModeChange: (mode: MediaMode) => void;
-  /** Whether the prompt has text; the switch also shows while the box has focus. */
-  hasText: boolean;
 }
 
-/** An Images / Videos switch for inside the prompt box. */
-export function ModeToggle({ mode, onModeChange, hasText }: ModeToggleProps) {
+/** An Images / Videos switch for inside the prompt box, always shown. */
+export function ModeToggle({ mode, onModeChange }: ModeToggleProps) {
   const video = mode === "video";
   return (
     <button
@@ -19,8 +17,7 @@ export function ModeToggle({ mode, onModeChange, hasText }: ModeToggleProps) {
       aria-label="Make videos"
       title={video ? "Making videos" : "Making images"}
       className="mode-toggle"
-      data-has-text={hasText}
-      // Keep the cursor in the prompt box: the switch only shows while the box has focus or text.
+      // Keep the cursor in the prompt box when the switch is pressed.
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => onModeChange(video ? "image" : "video")}
     >

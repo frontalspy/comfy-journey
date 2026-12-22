@@ -71,15 +71,15 @@ describe("Images / Videos switch", () => {
     expect(video.onModeChange).toHaveBeenCalledWith("image");
   });
 
-  it("is left out when there is no mode to switch, and marks whether the box has text", () => {
+  it("is left out when there is no mode to switch, and always shown otherwise", () => {
     renderBar(true, "a fox");
     expect(screen.queryByRole("switch")).toBeNull();
     cleanup();
     renderBar(true, "a fox", "image");
-    expect(screen.getByRole("switch").getAttribute("data-has-text")).toBe("true");
+    expect(screen.getByRole("switch", { name: "Make videos" })).toBeTruthy();
     cleanup();
     renderBar(true, "", "image");
-    expect(screen.getByRole("switch").getAttribute("data-has-text")).toBe("false");
+    expect(screen.getByRole("switch", { name: "Make videos" })).toBeTruthy();
   });
 });
 

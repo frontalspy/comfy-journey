@@ -475,17 +475,34 @@ button.chip:disabled {
   .prompt-bar {
     flex-wrap: wrap;
     align-items: center;
+    gap: 4px;
     padding: 6px 10px 10px 16px;
     border-radius: 22px;
   }
 
+  /* First row: the text (or picture) and, once there is text, its Clear button. Second row: the rest. */
+  .prompt-bar > * {
+    order: 2;
+  }
+
   .prompt-bar > textarea,
   .prompt-bar > .image-pick {
-    flex: 1 1 100%;
+    order: 0;
+    flex: 1 1 calc(100% - 52px);
+  }
+
+  .prompt-bar > .prompt-clear {
+    order: 1;
+  }
+
+  /* Tighter, so the switch, three icon buttons and Create stay on one row on a 360px phone. */
+  .prompt-bar .icon-btn {
+    width: 40px;
   }
 
   .prompt-bar .btn-primary {
     margin-left: auto;
+    padding: 0 14px;
   }
 }
 
@@ -1381,9 +1398,9 @@ dl.facts dd {
   white-space: nowrap;
 }
 
-/* The Images / Videos switch lives in the prompt box and shows only while it has focus or text. */
+/* The Images / Videos switch sits in the prompt box and is always shown. */
 .mode-toggle {
-  display: none;
+  display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
@@ -1395,20 +1412,15 @@ dl.facts dd {
   color: var(--muted);
 }
 
-.prompt-bar:focus-within .mode-toggle,
-.mode-toggle[data-has-text="true"] {
-  display: inline-flex;
-}
-
 .mode-toggle-track {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  width: 52px;
-  height: 28px;
-  padding: 0 7px;
+  width: 64px;
+  height: 30px;
+  padding: 0 9px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface-2);
@@ -1419,16 +1431,16 @@ dl.facts dd {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
+  width: 30px;
+  height: 24px;
+  border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 35%, var(--surface));
   transition: transform 0.15s;
   z-index: 0;
 }
 
 .mode-toggle[aria-checked="true"] .mode-toggle-thumb {
-  transform: translateX(24px);
+  transform: translateX(28px);
 }
 
 .mode-toggle-track svg {
@@ -1446,4 +1458,54 @@ dl.facts dd {
   .mode-toggle-thumb {
     transition: none;
   }
+}
+
+/* A long menu (LoRAs): an Add button that opens a search box and a short scrolling list. */
+.picker {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.picker-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.picker-list {
+  max-height: 260px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.picker-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.picker-item:hover,
+.picker-item:focus-visible {
+  background: var(--surface-3);
+}
+
+.picker-desc {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

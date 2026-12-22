@@ -78,13 +78,11 @@ export function PromptBar({
           onChange={(event) => onPromptChange(event.target.value)}
           onKeyDown={handleKeyDown}
         />
-        {mode && onModeChange ? (
-          <ModeToggle mode={mode} onModeChange={onModeChange} hasText={prompt !== ""} />
-        ) : null}
+        {mode && onModeChange ? <ModeToggle mode={mode} onModeChange={onModeChange} /> : null}
         {prompt !== "" ? (
           <button
             type="button"
-            className="icon-btn"
+            className="icon-btn prompt-clear"
             aria-label="Clear prompt"
             title="Clear prompt"
             onClick={() => {
