@@ -124,7 +124,8 @@ used instead of the workflow's default whenever the LoRA is added by a trigger w
 router or from the picker, and the router returns it with each LoRA it picks. While several LoRAs
 are on, each one still at its recommended strength is lowered to that divided by the square root of
 how many are on (0.7 becomes about 0.5 with two); a strength the person set is never changed.
-`tips` (up to 300 characters) are read by the router when it chooses LoRAs.
+`tips` (up to 300 characters) are read by the router when it chooses LoRAs, and by
+[prompt enhancement](#prompt-enhancement).
 
 `triggerWords` (up to 20, each up to 80 characters) are the words the LoRA was trained on. The
 settings sheet shows them as a hint, and **typing one in the prompt adds the LoRA automatically**
@@ -153,7 +154,9 @@ Add `promptGuide` to let a person rewrite their prompt for the model behind the 
 
 A workflow with a guide shows an **Enhance prompt** toggle on Create (when `LLM_URL` is set). With it
 on, the rewrite happens inside the job, once the GPU is taken and just before ComfyUI starts, so the
-prompt is shaped for the exact model and settings the job uses. A rewrite that drops a name or quoted
+prompt is shaped for the exact model and settings the job uses. The rewrite is also given the
+`triggerWords` and `tips` of the chosen add-ons, so it can put a word where it belongs; say in a tip
+what each extra trigger word is for. A rewrite that drops a name or quoted
 text, or adds explicit words to a workflow that is not `"nsfw": true`, is thrown away and the prompt
 runs as typed; so does any model failure. The toggle is unavailable when a reference picture is
 attached, and the manifest field is never sent to the browser.

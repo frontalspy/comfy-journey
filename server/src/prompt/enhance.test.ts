@@ -24,6 +24,7 @@ const modifiersParam = {
       label: "Alpha",
       file: "alpha.safetensors",
       triggerWords: ["alpha_look", "alpha_extra"],
+      tips: "Put alpha_extra on the last beat.",
     },
   ],
   chain: {
@@ -142,6 +143,22 @@ describe("enhanceForWorkflow", () => {
 
     const second = await run(llm, manifest({}), "a fox alpha_extra", values);
     expect(second.prompt).toContain("alpha_look, alpha_extra");
+  });
+
+  it("gives the writer the chosen LoRA's trigger words and tip, and nothing without one", async () => {
+    const llm = await llmAnswering("x");
+    const withLoras = manifest({
+      kind: "t2v",
+      promptGuide: { guide: "video-shots" },
+    });
+    await run(llm, withLoras, "a fight", { loras: [{ id: "alpha", strength: 0.8 }] });
+    expect(systemSent()).toContain(
+      "- Alpha. Trigger words: alpha_look, alpha_extra. Tip: Put alpha_extra on the last beat.",
+    );
+
+    await run(llm, withLoras, "a fight", { loras: [] });
+    const second = fake?.calls[1]?.body.messages as { content: string }[];
+    expect(second[0]?.content).not.toContain("ADD-ON NOTES");
   });
 
   it("uses the video model and the form's duration for a video guide", async () => {

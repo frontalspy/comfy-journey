@@ -68,21 +68,23 @@ export interface WorkflowEnhancement {
 
 const DEFAULT_DURATION_SECONDS = 5;
 
-/** Each chosen LoRA's first trigger word, plus its other trigger words the prompt already uses. */
-function triggerPhrases(
-  manifest: WorkflowManifest,
-  prompt: string,
-  values: Record<string, unknown>,
-): string[] {
+/** The manifest's entries for the LoRAs this job uses. */
+function chosenLoras(manifest: WorkflowManifest, values: Record<string, unknown>) {
   const param = manifest.params.find((p) => p.type === "modifiers");
   const chosen = param ? values[param.id] : undefined;
   if (param?.type !== "modifiers" || !Array.isArray(chosen)) return [];
+  return (chosen as unknown[]).flatMap((entry) => {
+    const id = (entry as { id?: unknown } | null)?.id;
+    return param.choices.filter((choice) => choice.value === id);
+  });
+}
+
+/** Each chosen LoRA's first trigger word, plus its other trigger words the prompt already uses. */
+function triggerPhrases(loras: ReturnType<typeof chosenLoras>, prompt: string): string[] {
   const lower = prompt.toLowerCase();
   const phrases = new Set<string>();
-  for (const entry of chosen as unknown[]) {
-    const id = (entry as { id?: unknown } | null)?.id;
-    const words = param.choices.find((choice) => choice.value === id)?.triggerWords ?? [];
-    for (const [index, word] of words.entries()) {
+  for (const lora of loras) {
+    for (const [index, word] of (lora.triggerWords ?? []).entries()) {
       if (index === 0 || lower.includes(word.toLowerCase())) phrases.add(word);
     }
   }
@@ -117,7 +119,8 @@ export async function enhanceForWorkflow(
   if (shouldSkip(guide.guide, prompt)) return unchanged("detailed");
 
   const video = guide.guide === "video-shots";
-  const phrases = triggerPhrases(manifest, prompt, values);
+  const loras = chosenLoras(manifest, values);
+  const phrases = triggerPhrases(loras, prompt);
   const seconds = durationSeconds(manifest, values);
   const settings = GUIDE_SETTINGS[guide.guide];
   const model = (video ? llm.videoEnhanceModel : llm.imageEnhanceModel) ?? llm.model;
@@ -128,6 +131,7 @@ export async function enhanceForWorkflow(
         medium: guide.medium,
         durationSeconds: seconds,
         phrases,
+        addons: loras,
         voice: manifest.params.some(
           (p) => p.type === "audio" && typeof values[p.id] === "string" && values[p.id] !== "",
         ),

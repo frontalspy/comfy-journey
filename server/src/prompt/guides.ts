@@ -10,6 +10,8 @@ export interface GuideOptions {
   phrases: readonly string[];
   /** A voice recording is attached as <Audio 1> (video guide only). */
   voice?: boolean;
+  /** The chosen add-ons (LoRAs), whose trigger words and tips the writer may work in. */
+  addons?: readonly { label: string; triggerWords?: readonly string[]; tips?: string }[];
 }
 
 /** How the model is called for each guide. */
@@ -24,7 +26,25 @@ export const GUIDE_SETTINGS: Record<
 const DEFAULT_MEDIUM = "a photograph";
 const DEFAULT_DURATION_SECONDS = 5;
 
-function kreaPrompt({ medium, phrases }: GuideOptions): string {
+function addonNotes(addons: GuideOptions["addons"] = []): string {
+  const lines = addons.flatMap(({ label, triggerWords = [], tips }) => {
+    const facts = [
+      triggerWords.length > 0 ? `Trigger words: ${triggerWords.join(", ")}.` : "",
+      tips ? `Tip: ${tips}` : "",
+    ].filter(Boolean);
+    return facts.length > 0 ? [`- ${label}. ${facts.join(" ")}`] : [];
+  });
+  if (lines.length === 0) return "";
+  return `
+ADD-ON NOTES
+These add-ons shape the model. The notes are for you: never quote them or name an add-on in the prompt.
+- Where the idea contains what a trigger word is for, write that word exactly as spelled, at the moment or part it belongs to. Leave out the words nothing calls for.
+- Follow a tip where it fits the idea and the rules above. Never add a subject or event to use one.
+${lines.join("\n")}
+`;
+}
+
+function kreaPrompt({ medium, phrases, addons }: GuideOptions): string {
   const phraseLine =
     phrases.length > 0 ? `Include these phrases verbatim: ${phrases.join(", ")}.\n` : "";
   return `You rewrite image ideas into prompts for the Krea 2 text-to-image model. Return only the finished prompt: one paragraph of plain natural English, no preamble, headings, lists, markdown or negative prompt.
@@ -43,7 +63,7 @@ RULES
 8. Do not crop the head or hands of a main subject.
 9. No filler such as "masterpiece", "8k", "ultra detailed" or "stunning".
 10. If the input is already detailed, tidy the wording and change very little.
-${phraseLine}
+${phraseLine}${addonNotes(addons)}
 LENGTH
 About 60-100 words.`;
 }
@@ -53,7 +73,7 @@ const NO_REFERENCES =
 const VOICE_REFERENCE =
   "A voice recording is attached as <Audio 1>. No reference pictures or video are attached. Give that voice to the first speaker: write their lines as `says using <Audio 1> as their vocal timbre reference, <d>[English] the words</d>`.";
 
-function videoPrompt({ durationSeconds, phrases, voice }: GuideOptions): string {
+function videoPrompt({ durationSeconds, phrases, voice, addons }: GuideOptions): string {
   const phraseRule =
     phrases.length > 0
       ? `- Write these phrases verbatim in the visual style line: ${phrases.join(", ")}.\n`
@@ -110,7 +130,7 @@ GENERAL
 - Fill gaps with fitting framing, light and sound, not new characters or plot.
 - Say what should appear. Never write negative prompts or ban lists.
 - Avoid filler such as "masterpiece", "8k" or "epic".
-${phraseRule}
+${phraseRule}${addonNotes(addons)}
 OUTPUT
 integrated_multimodal_description:
 [visual style, then all shots]
