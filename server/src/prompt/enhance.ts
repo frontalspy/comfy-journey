@@ -9,7 +9,7 @@ import {
   shouldSkip,
   validateVideo,
 } from "./guardrails.js";
-import { GUIDE_SETTINGS, systemPromptFor } from "./guides.js";
+import { GUIDE_SETTINGS, systemPromptFor, withAddonNotes } from "./guides.js";
 import { chatCompletion, withoutThinking } from "./llm.js";
 
 /** The longest suggestion returned; matches the longest prompt the route accepts. */
@@ -131,12 +131,11 @@ export async function enhanceForWorkflow(
         medium: guide.medium,
         durationSeconds: seconds,
         phrases,
-        addons: loras,
         voice: manifest.params.some(
           (p) => p.type === "audio" && typeof values[p.id] === "string" && values[p.id] !== "",
         ),
       }),
-      user: prompt,
+      user: withAddonNotes(prompt, loras),
       maxTokens: settings.maxTokens,
       temperature: settings.temperature,
     },

@@ -151,14 +151,17 @@ describe("enhanceForWorkflow", () => {
       kind: "t2v",
       promptGuide: { guide: "video-shots" },
     });
+    const userSent = (call: number): string | undefined =>
+      (fake?.calls[call]?.body.messages as { content: string }[] | undefined)?.[1]?.content;
+
     await run(llm, withLoras, "a fight", { loras: [{ id: "alpha", strength: 0.8 }] });
-    expect(systemSent()).toContain(
+    expect(userSent(0)).toMatch(/^a fight\n\n\(Writer's notes/);
+    expect(userSent(0)).toContain(
       "- Alpha. Trigger words: alpha_look, alpha_extra. Tip: Put alpha_extra on the last beat.",
     );
 
     await run(llm, withLoras, "a fight", { loras: [] });
-    const second = fake?.calls[1]?.body.messages as { content: string }[];
-    expect(second[0]?.content).not.toContain("ADD-ON NOTES");
+    expect(userSent(1)).toBe("a fight");
   });
 
   it("uses the video model and the form's duration for a video guide", async () => {
