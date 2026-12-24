@@ -132,7 +132,7 @@ export function promptRoutes(services: AppServices): Router {
       { mode: input.mode, imageCount: input.imageCount, nsfwVisible },
     );
     const routed = await askModel(res, "route", (cancel) =>
-      routeWorkflow(llm, input.prompt, candidates, cancel),
+      routeWorkflow(llm, input.prompt, candidates, cancel, input.imageCount),
     );
     if (!routed) throw new NotFoundError("No workflow is available for that.");
     if (routed.reason) services.ctx.log.warn(`[route] used the default workflow: ${routed.reason}`);

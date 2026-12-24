@@ -211,6 +211,27 @@ describe("Auto routing on Create", () => {
     expect(form().attachments).toEqual([]);
   });
 
+  it("runs a routed upscaler without moving the screen off the prompt box", async () => {
+    const upscaler: PublicWorkflow = {
+      ...editing,
+      id: "upscaler",
+      kind: "upscale",
+      params: editing.params.filter((param) => param.id === "ref"),
+    };
+    vi.spyOn(comfyApi, "routePrompt").mockResolvedValue(route("upscaler"));
+    const createJob = vi.spyOn(comfyApi, "createJob").mockResolvedValue(job);
+    const form = setup([exampleWorkflow, upscaler], { routerReady: true });
+    act(() => form().setAttachments(["pic-1"]));
+
+    expect(await submit(form, "upscale this")).toBe(true);
+    expect(createJob.mock.calls[0]?.[0]).toMatchObject({
+      workflowId: "upscaler",
+      values: { ref: "pic-1" },
+    });
+    expect(form().workflow?.id).toBe("example");
+    expect(form().values.prompt).toBe("");
+  });
+
   it("refuses attached pictures when no workflow that takes them can be chosen", async () => {
     const createJob = vi.spyOn(comfyApi, "createJob").mockResolvedValue(job);
     const form = setup([exampleWorkflow, editing]); // the router is not set up

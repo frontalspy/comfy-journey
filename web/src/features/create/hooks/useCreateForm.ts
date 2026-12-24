@@ -210,10 +210,11 @@ export function useCreateForm(): CreateForm {
       // On failure the typed prompt stays and nothing is recorded.
       const history = readStored(HISTORY_KEY, parseHistory) ?? [];
       writeStored(HISTORY_KEY, addToHistory(history, prompt));
-      if (chosen.workflow.id !== workflow.id) {
+      const chosenPromptId = splitParams(chosen.workflow).prompt?.id;
+      // A routed upscaler is not selected: with no prompt box, the next request could not be typed.
+      if (chosen.workflow.id !== workflow.id && chosenPromptId) {
         state.replaceValues(chosen.workflow.id, chosen.values, false);
       }
-      const chosenPromptId = splitParams(chosen.workflow).prompt?.id;
       if (chosenPromptId) state.setValue(chosen.workflow.id, chosenPromptId, "");
       state.unpin();
       if (!speaking) state.setAttachments([]);

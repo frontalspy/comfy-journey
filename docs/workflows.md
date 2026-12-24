@@ -33,8 +33,9 @@ workflow itself: the language model chooses among the workflows that have a rout
 person only chooses Images or Videos. Four optional manifest fields take part:
 
 - `"useWhen": "product photos on a plain background"`: one line (up to 200 characters) saying when
-  to use this workflow. Without it a workflow is never picked automatically (an upscaler, which has
-  no prompt, needs none). Only this line and the id are shown to the model.
+  to use this workflow. Without it a workflow is never picked automatically (a workflow with no prompt
+  is never picked either, except an `upscale` one, for a request such as "upscale this"). Only
+  this line and the id are shown to the model.
 - `"routeDefault": true`: the workflow used for its mode when the model is slow, off or unsure.
   Mark one per mode.
 - `"draftOf": "<id of the full workflow>"`: marks a quicker, rougher variant of that workflow. It is

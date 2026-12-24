@@ -1,10 +1,12 @@
 import { type WorkflowManifest, workflowManifestSchema } from "@comfy/shared";
 import { describe, expect, it } from "vitest";
+import { completion, json, startFakeLlm } from "../test/fakeLlm.js";
 import {
   hasExplicitTerm,
   parseWorkflowId,
   type RoutableWorkflow,
   routeCandidates,
+  routeWorkflow,
   workflowsForModel,
 } from "./route.js";
 
@@ -72,9 +74,13 @@ describe("routeCandidates", () => {
     expect(ids(routeCandidates(workflows, { ...query, imageCount: 2 }))).toEqual([]);
   });
 
-  it("never needs a prompt-less workflow such as an upscaler", () => {
-    const upscale = make({ id: "up", kind: "upscale", params: [imageParam] });
-    expect(ids(routeCandidates([upscale], { ...query, imageCount: 1 }))).toEqual([]);
+  it("offers an upscaler with a routing line for one picture, after the prompt workflows", () => {
+    const workflows = [
+      make({ id: "up", kind: "upscale", params: [imageParam] }),
+      make({ id: "edit", kind: "img2img", params: [textParam, imageParam] }),
+    ];
+    expect(ids(routeCandidates(workflows, { ...query, imageCount: 1 }))).toEqual(["edit", "up"]);
+    expect(ids(routeCandidates(workflows, query))).toEqual([]);
   });
 });
 
@@ -118,4 +124,14 @@ describe("hasExplicitTerm", () => {
     expect(hasExplicitTerm("the cumbria hills")).toBe(false);
     expect(hasExplicitTerm("she is masturbating")).toBe(true);
   });
+});
+
+it("tells the model how many pictures were attached", async () => {
+  const fake = await startFakeLlm(json(200, completion('{"workflow":"w"}')));
+  const llm = { url: fake.url, model: "test-model", timeoutMs: 5_000 };
+  const candidates = [make({}).manifest];
+  await routeWorkflow(llm, "swap them", candidates, new AbortController().signal, 2);
+  const messages = fake.calls[0]?.body.messages as { content: string }[];
+  expect(messages[0]?.content).toContain("attached this many pictures: 2");
+  await fake.close();
 });

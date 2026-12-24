@@ -26,6 +26,9 @@ export interface RouteQuery {
 const isVideo = (manifest: WorkflowManifest): boolean =>
   manifest.kind === "i2v" || manifest.kind === "t2v";
 
+const hasText = (manifest: WorkflowManifest): boolean =>
+  manifest.params.some((param) => param.type === "text");
+
 /** How many reference pictures a workflow takes: at least, at most. */
 function pictureBounds(manifest: WorkflowManifest): { min: number; max: number } {
   let min = 0;
@@ -44,8 +47,8 @@ function pictureBounds(manifest: WorkflowManifest): { min: number; max: number }
 
 /**
  * The workflows the router may choose between for this request: ready to run, a full-quality one,
- * with a routing line and a prompt, of the right mode, taking this many pictures, and not NSFW
- * unless the person switched NSFW on.
+ * with a routing line and a prompt (or an upscaler), of the right mode, taking this many pictures,
+ * and not NSFW unless the person switched NSFW on.
  */
 export function routeCandidates(
   workflows: readonly RoutableWorkflow[],
@@ -61,13 +64,15 @@ export function routeCandidates(
         // A voice line is asked for by name, never guessed from a prompt.
         manifest.kind !== "t2a" &&
         Boolean(manifest.useWhen) &&
-        manifest.params.some((param) => param.type === "text") &&
+        // An upscaler has no prompt box, but "upscale this" with a picture still asks for it.
+        (hasText(manifest) || manifest.kind === "upscale") &&
         isVideo(manifest) === (query.mode === "video") &&
         query.imageCount >= min &&
         query.imageCount <= max &&
         (query.nsfwVisible || !manifest.nsfw)
       );
-    });
+    })
+    .sort((a, b) => Number(hasText(b)) - Number(hasText(a))); // never the stand-in over a prompt one
 }
 
 /** What the model may see of a workflow: its id and when to use it, nothing else. */
@@ -77,9 +82,14 @@ export function workflowsForModel(
   return candidates.map(({ id, useWhen }) => ({ id, useWhen: useWhen ?? "" }));
 }
 
-function systemPrompt(candidates: readonly WorkflowManifest[], fallbackId: string): string {
+function systemPrompt(
+  candidates: readonly WorkflowManifest[],
+  fallbackId: string,
+  imageCount: number,
+): string {
   return [
     "You choose which generator to use for the user's prompt.",
+    ...(imageCount ? [`The user attached this many pictures: ${imageCount}.`] : []),
     "Pick exactly one id from this list:",
     ...workflowsForModel(candidates).map(({ id, useWhen }) => `${id}: ${useWhen}`),
     "",
@@ -132,6 +142,7 @@ export async function routeWorkflow(
   prompt: string,
   candidates: readonly WorkflowManifest[],
   cancel: AbortSignal,
+  imageCount = 0,
 ): Promise<RoutedWorkflow | undefined> {
   const first = candidates[0];
   if (!first) return undefined;
@@ -144,7 +155,7 @@ export async function routeWorkflow(
     if (!standIn) return undefined;
     const text = await chatCompletion(
       budgeted,
-      { system: systemPrompt(among, standIn.id), user: prompt, maxTokens: MAX_TOKENS },
+      { system: systemPrompt(among, standIn.id, imageCount), user: prompt, maxTokens: MAX_TOKENS },
       cancel,
     );
     const id = parseWorkflowId(text, new Set(among.map((m) => m.id)));
