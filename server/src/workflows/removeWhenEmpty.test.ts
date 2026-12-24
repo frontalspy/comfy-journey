@@ -37,3 +37,26 @@ it("keeps the picture when one is given", () => {
   expect(workflow["2"]?.inputs.image).toBe("two.png");
   expect(workflow["3"]?.inputs["images.image_2"]).toEqual(["2", 0]);
 });
+
+it("turns a stage on only when its picture is given", () => {
+  const switched = workflowManifestSchema.parse({
+    ...manifest,
+    params: [
+      {
+        id: "first",
+        label: "First",
+        type: "image",
+        required: false,
+        target: { nodeId: "1", input: "image" },
+        enables: [{ nodeId: "1", input: "enabled" }],
+      },
+    ],
+  });
+  const graph: ComfyWorkflow = {
+    "1": { class_type: "Studio", inputs: { image: "", enabled: false } },
+  };
+  expect(applyParams(graph, switched, { first: "one.png" }).workflow["1"]?.inputs.enabled).toBe(
+    true,
+  );
+  expect(applyParams(graph, switched, {}).workflow["1"]?.inputs.enabled).toBe(false);
+});

@@ -13,7 +13,7 @@ function toPublicParam(param: WorkflowManifest["params"][number]): PublicParam {
       return rest;
     }
     case "image": {
-      const { target: _target, removeWhenEmpty: _empty, ...rest } = param;
+      const { target: _target, removeWhenEmpty: _empty, enables: _enables, ...rest } = param;
       return rest;
     }
     case "boolean": {

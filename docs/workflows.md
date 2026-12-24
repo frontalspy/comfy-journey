@@ -32,6 +32,8 @@ When prompt help is set up (see [configuration](configuration.md#prompt-help)), 
 workflow itself: the language model chooses among the workflows that have a routing line, and the
 person only chooses Images or Videos. Four optional manifest fields take part:
 
+- `"enables": [{ "nodeId": "7", "input": "enabled" }]` on an `image` parameter: inputs set to
+  `true` when a picture is given, for a graph whose reference or edit stage is switched off.
 - `"useWhen": "product photos on a plain background"`: one line (up to 200 characters) saying when
   to use this workflow. Without it a workflow is never picked automatically (a workflow with no prompt
   is never picked either, except an `upscale` one, for a request such as "upscale this"). Only

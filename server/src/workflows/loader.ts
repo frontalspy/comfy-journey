@@ -132,7 +132,9 @@ export function checkManifestTargets(
       }
       if (param.target) checkTarget(param.id, param.target, template, issues);
       checkRemoval(param, template, issues);
-    } else checkTarget(param.id, param.target, template, issues);
+    } else {
+      for (const target of paramTargets(param)) checkTarget(param.id, target, template, issues);
+    }
     for (const target of [...paramTargets(param), ...chainConsumers(param)]) {
       if (removable.has(target.nodeId)) {
         issues.push(`${param.id}: node ${target.nodeId} can be removed by a boolean`);

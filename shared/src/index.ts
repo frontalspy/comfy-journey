@@ -178,6 +178,8 @@ export const manifestParamSchema = z.discriminatedUnion("type", [
     target: paramTargetSchema,
     /** For an optional picture left empty: delete its loader node and every link to it. */
     removeWhenEmpty: z.boolean().optional(),
+    /** Node inputs set to true when a picture is given (switches such as a reference stage). */
+    enables: z.array(paramTargetSchema).optional(),
   }),
   z.object({
     ...modifiersShape,

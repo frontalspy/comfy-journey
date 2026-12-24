@@ -76,6 +76,12 @@ export function applyParams(
     if (param.type === "image" && param.removeWhenEmpty && value === undefined && param.target) {
       removals.add(param.target.nodeId);
     }
+    if (param.type === "image" && value !== undefined) {
+      for (const { nodeId, input } of param.enables ?? []) {
+        const node = workflow[nodeId];
+        if (node) node.inputs[input] = true;
+      }
+    }
     if (value === undefined || !param.target) continue;
     const node = workflow[param.target.nodeId];
     if (!node) throw new WorkflowParamsError([`${param.id}: target node is missing`]);
