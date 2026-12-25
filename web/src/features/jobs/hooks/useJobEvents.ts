@@ -1,6 +1,7 @@
 import { type Job, jobEventSchema } from "@comfy/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { notifyJobEvent } from "../../notifications";
 import { applyJobEvent } from "../applyJobEvent";
 import { JOBS_KEY } from "./useJobs";
 
@@ -35,6 +36,8 @@ export function useJobEvents(): void {
       const parsed = jobEventSchema.safeParse(raw);
       if (!parsed.success) return;
       const event = parsed.data;
+      // A notification is a courtesy: failing to show one must not disturb the live updates.
+      void notifyJobEvent(event).catch(() => undefined);
 
       const cached = queryClient.getQueryData<Job[]>(JOBS_KEY);
       if (cached) {

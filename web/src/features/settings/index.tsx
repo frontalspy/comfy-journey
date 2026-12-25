@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { comfyApi } from "../../api/comfyApi";
 import { readStored, removeStored } from "../../storage";
 import { SESSION_FLAG, useViewer } from "../auth";
+import { NotificationSettings } from "../notifications";
 import { useSaveSettings, useSettings } from "./hooks/useSettings";
 import { type ThemeChoice, useTheme } from "./hooks/useTheme";
 
@@ -45,6 +46,8 @@ export function SettingsScreen() {
           ))}
         </fieldset>
       </section>
+
+      <NotificationSettings />
 
       <section className="card" aria-labelledby="content">
         <h2 id="content" style={{ fontSize: 16 }}>
