@@ -42,6 +42,6 @@ it("has the tuned call settings per guide", () => {
   expect(GUIDE_SETTINGS["video-shots"]).toEqual({
     temperature: 0.3,
     maxTokens: 1000,
-    timeoutMs: 45_000,
+    timeoutMs: 60_000,
   });
 });

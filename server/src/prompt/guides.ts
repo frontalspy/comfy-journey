@@ -25,7 +25,7 @@ export const GUIDE_SETTINGS: Record<
   { temperature: number; maxTokens: number; timeoutMs: number }
 > = {
   krea2: { temperature: 0.4, maxTokens: 400, timeoutMs: 30_000 },
-  "video-shots": { temperature: 0.3, maxTokens: 1000, timeoutMs: 45_000 },
+  "video-shots": { temperature: 0.3, maxTokens: 1000, timeoutMs: 60_000 },
 };
 
 const DEFAULT_MEDIUM = "a photograph";
