@@ -11,9 +11,8 @@ import {
 const words = (n: number): string => Array.from({ length: n }, (_, i) => `w${i}`).join(" ");
 
 describe("shouldSkip", () => {
-  it("skips at 60 words, not at 59", () => {
-    expect(shouldSkip("krea2", words(60))).toBe(true);
-    expect(shouldSkip("krea2", words(59))).toBe(false);
+  it("does not skip a prompt for being long", () => {
+    expect(shouldSkip("krea2", words(200))).toBe(false);
   });
 
   it("skips a video prompt already in the output format", () => {

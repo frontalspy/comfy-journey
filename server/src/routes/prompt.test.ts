@@ -165,14 +165,6 @@ describe("POST /api/prompt/enhance with a workflow", () => {
     expect(messages[0]?.content).toMatch(/Krea 2/);
   });
 
-  it("leaves a long prompt alone without asking the model", async () => {
-    const { alice, fake } = await guided(json(200, completion("unused")));
-    const long = Array.from({ length: 70 }, (_, i) => `word${i}`).join(" ");
-    const res = await enhance(alice, { prompt: long, workflowId: "fixture-guided" });
-    expect(res.body).toEqual({ prompt: long, changed: false });
-    expect(fake.calls).toHaveLength(0);
-  });
-
   it("uses the generic rewrite for a workflow without a guide", async () => {
     const { alice, fake } = await guided(json(200, completion("A fox in a field.")));
     const res = await enhance(alice, { prompt: "a fox", workflowId: "fixture-txt2img" });

@@ -1,8 +1,6 @@
 import type { PromptGuide } from "./guides.js";
 import { hasExplicitTerm } from "./route.js";
 
-/** A prompt this long is already detailed: rewriting it only makes it worse. */
-const DETAILED_WORDS = 60;
 const MAX_VIDEO_WORDS = 450;
 
 const HEADERS = [
@@ -11,11 +9,10 @@ const HEADERS = [
   "non_diegetic_music:",
 ] as const;
 
-const wordCount = (text: string): number => text.split(/\s+/).filter(Boolean).length;
+export const wordCount = (text: string): number => text.split(/\s+/).filter(Boolean).length;
 
-/** Whether the prompt should be left alone: already detailed, or (video) already in the output format. */
+/** Whether a video prompt is already in the output format, so there is nothing to rewrite. */
 export function shouldSkip(guide: PromptGuide, input: string): boolean {
-  if (wordCount(input) >= DETAILED_WORDS) return true;
   return guide === "video-shots" && /\[Shot 1\]|integrated_multimodal_description/.test(input);
 }
 

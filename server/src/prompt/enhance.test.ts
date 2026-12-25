@@ -84,14 +84,11 @@ describe("enhanceForWorkflow", () => {
     expect(fake?.calls).toHaveLength(0);
   });
 
-  it("makes no model call for a detailed prompt", async () => {
-    const llm = await llmAnswering("x");
-    const long = Array.from({ length: 60 }, (_, i) => `w${i}`).join(" ");
-    expect(await run(llm, manifest({}), long)).toMatchObject({
-      changed: false,
-      reason: "detailed",
-    });
-    expect(fake?.calls).toHaveLength(0);
+  it("rewrites a long prompt without cutting it short", async () => {
+    const long = Array.from({ length: 200 }, (_, i) => `w${i}`).join(" ");
+    const llm = await llmAnswering(long);
+    expect(await run(llm, manifest({}), long)).toEqual({ prompt: long, changed: true });
+    expect(fake?.calls[0]?.body).toMatchObject({ max_tokens: 600 });
   });
 
   it("rewrites with the image model and the guide's settings", async () => {

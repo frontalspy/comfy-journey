@@ -8,6 +8,7 @@ import {
   keepsNames,
   shouldSkip,
   validateVideo,
+  wordCount,
 } from "./guardrails.js";
 import { GUIDE_SETTINGS, systemPromptFor, withAddonNotes } from "./guides.js";
 import { chatCompletion, withoutThinking } from "./llm.js";
@@ -116,7 +117,7 @@ export async function enhanceForWorkflow(
   const guide = manifest.promptGuide;
   const unchanged = (reason: string): WorkflowEnhancement => ({ prompt, changed: false, reason });
   if (!guide) return unchanged("no guide");
-  if (shouldSkip(guide.guide, prompt)) return unchanged("detailed");
+  if (shouldSkip(guide.guide, prompt)) return unchanged("already in the video format");
 
   const video = guide.guide === "video-shots";
   const loras = chosenLoras(manifest, values);
@@ -136,7 +137,8 @@ export async function enhanceForWorkflow(
         ),
       }),
       user: withAddonNotes(prompt, loras),
-      maxTokens: settings.maxTokens,
+      // Room for a long prompt to come back whole.
+      maxTokens: Math.max(settings.maxTokens, wordCount(prompt) * 3),
       temperature: settings.temperature,
     },
     cancel,
@@ -149,7 +151,7 @@ export async function enhanceForWorkflow(
     if (!checked.ok) return unchanged(checked.reason);
     text = checked.text;
   } else {
-    text = capImage(text);
+    text = capImage(text, Math.max(150, Math.ceil(wordCount(prompt) * 1.5)));
   }
   text = ensurePhrases(text, phrases, guide.guide);
   if (!keepsNames(prompt, text)) return unchanged("lost a name, colour or quoted text");
