@@ -110,7 +110,7 @@ describe("POST /api/prompt/enhance", () => {
     for (const body of [
       {},
       { prompt: "   " },
-      { prompt: "x".repeat(4001) },
+      { prompt: "x".repeat(6001) },
       { prompt: "a", x: 1 },
     ]) {
       expect((await enhance(alice, body)).status).toBe(400);

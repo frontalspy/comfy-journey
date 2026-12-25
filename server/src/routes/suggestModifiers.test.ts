@@ -179,7 +179,7 @@ describe("POST /api/prompt/suggest-modifiers", () => {
       {},
       { prompt: "a fox" },
       { prompt: "   ", workflowId: "fixture-mods" },
-      { prompt: "x".repeat(4001), workflowId: "fixture-mods" },
+      { prompt: "x".repeat(6001), workflowId: "fixture-mods" },
       { prompt: "a fox", workflowId: "../etc" },
       { prompt: "a fox", workflowId: "fixture-mods", nsfwVisible: true },
     ]) {

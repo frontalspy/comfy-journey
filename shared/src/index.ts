@@ -6,6 +6,9 @@ import { z } from "zod";
 // Workflow manifest (server-side file, workflows/<id>/manifest.json)
 // ---------------------------------------------------------------------------
 
+/** The longest prompt accepted anywhere: generating, enhancing and the other prompt helpers. */
+export const MAX_PROMPT_LENGTH = 6000;
+
 export const WORKFLOW_KINDS = ["txt2img", "img2img", "upscale", "i2v", "t2v", "t2a"] as const;
 export const workflowKindSchema = z.enum(WORKFLOW_KINDS);
 export type WorkflowKind = z.infer<typeof workflowKindSchema>;
@@ -431,7 +434,7 @@ export type SystemStatus = z.infer<typeof systemStatusSchema>;
 
 export const enhancePromptRequestSchema = z
   .object({
-    prompt: z.string().trim().min(1).max(4000),
+    prompt: z.string().trim().min(1).max(MAX_PROMPT_LENGTH),
     workflowKind: workflowKindSchema.optional(),
     /** The workflow the prompt is for, so the rewrite can suit it. */
     workflowId: workflowIdSchema.optional(),
@@ -451,7 +454,7 @@ export type EnhancePromptResponse = z.infer<typeof enhancePromptResponseSchema>;
 /** POST /api/prompt/suggest-modifiers: which of a workflow's LoRAs fit the prompt. */
 export const suggestModifiersRequestSchema = z
   .object({
-    prompt: z.string().trim().min(1).max(4000),
+    prompt: z.string().trim().min(1).max(MAX_PROMPT_LENGTH),
     workflowId: workflowIdSchema,
   })
   .strict();
@@ -467,7 +470,7 @@ export type SuggestModifiersResponse = z.infer<typeof suggestModifiersResponseSc
  */
 export const routePromptRequestSchema = z
   .object({
-    prompt: z.string().trim().min(1).max(4000),
+    prompt: z.string().trim().min(1).max(MAX_PROMPT_LENGTH),
     mode: z.enum(["image", "video"]),
     imageCount: z.number().int().min(0).max(12).default(0),
   })

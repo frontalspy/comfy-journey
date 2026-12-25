@@ -1,6 +1,7 @@
+import { MAX_PROMPT_LENGTH } from "@comfy/shared";
 /** Global ceilings no workflow manifest can exceed. Enforced in buildValuesSchema. */
 export const LIMITS = {
-  maxPromptLength: 6000,
+  maxPromptLength: MAX_PROMPT_LENGTH,
   maxBatch: 8,
   maxSteps: 80,
   /** Width times height, per image. */

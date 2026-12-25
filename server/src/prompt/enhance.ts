@@ -1,4 +1,9 @@
-import type { EnhancePromptRequest, WorkflowKind, WorkflowManifest } from "@comfy/shared";
+import {
+  type EnhancePromptRequest,
+  MAX_PROMPT_LENGTH,
+  type WorkflowKind,
+  type WorkflowManifest,
+} from "@comfy/shared";
 import type { LlmConfig } from "../config.js";
 import { HttpError } from "../core/kit/index.js";
 import {
@@ -13,8 +18,6 @@ import {
 import { GUIDE_SETTINGS, systemPromptFor, withAddonNotes } from "./guides.js";
 import { chatCompletion, withoutThinking } from "./llm.js";
 
-/** The longest suggestion returned; matches the longest prompt the route accepts. */
-const MAX_SUGGESTION_CHARS = 4000;
 const MAX_TOKENS = 400;
 
 function systemPrompt(kind: WorkflowKind | undefined): string {
@@ -41,7 +44,7 @@ export function cleanSuggestion(text: string): string {
   for (let match = QUOTED.exec(result); match; match = QUOTED.exec(result)) {
     result = (match[1] ?? "").trim();
   }
-  return result.slice(0, MAX_SUGGESTION_CHARS).trim();
+  return result.slice(0, MAX_PROMPT_LENGTH).trim();
 }
 
 /** Asks the configured model for a richer version of `input.prompt`. Throws only HttpError. */

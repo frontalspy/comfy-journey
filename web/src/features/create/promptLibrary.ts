@@ -1,4 +1,5 @@
 import type { PublicParam, PublicWorkflow } from "@comfy/shared";
+import { MAX_PROMPT_LENGTH } from "@comfy/shared";
 import { coerceValue, type FormValues, mergeValues, splitParams } from "./formValues";
 
 /** Browser-only prompt help: history, saved prompts and style presets in localStorage. */
@@ -10,8 +11,6 @@ export const HISTORY_CAP = 50;
 export const SAVED_CAP = 100;
 export const PRESETS_CAP = 50;
 export const MAX_NAME_LENGTH = 60;
-/** The server's own ceiling for a prompt (LIMITS.maxPromptLength). */
-const MAX_PROMPT_LENGTH = 6000;
 
 interface Named {
   id: string;

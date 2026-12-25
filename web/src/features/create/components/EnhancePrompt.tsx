@@ -1,11 +1,8 @@
-import type { WorkflowKind } from "@comfy/shared";
+import { MAX_PROMPT_LENGTH, type WorkflowKind } from "@comfy/shared";
 import { useId } from "react";
 import { Icon } from "../../../components/Icon";
 import type { FormValues } from "../formValues";
 import { useEnhancePrompt } from "../hooks/useEnhancePrompt";
-
-/** The longest prompt the server will rewrite. */
-const MAX_ENHANCE_LENGTH = 4000;
 
 interface EnhancePromptProps {
   prompt: string;
@@ -30,8 +27,8 @@ export function EnhancePrompt({
   const text = prompt.trim();
   const blocker = !text
     ? "Type a prompt first."
-    : text.length > MAX_ENHANCE_LENGTH
-      ? "Too long to enhance (4,000 characters at most)."
+    : text.length > MAX_PROMPT_LENGTH
+      ? `Too long to enhance (${MAX_PROMPT_LENGTH.toLocaleString("en-US")} characters at most).`
       : undefined;
   // The server says false when it left the prompt as it was; there is nothing to take then.
   const unchanged = !enhance.isPending && enhance.data?.changed === false;
