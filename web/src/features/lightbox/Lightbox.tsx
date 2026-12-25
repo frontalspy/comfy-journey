@@ -33,6 +33,20 @@ export default function Lightbox({ images, startIndex, onClose }: LightboxProps)
     }
   }, [items, index]);
 
+  // On the document, not the stage: focus may sit in the panel, or nowhere once a button goes.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const delta = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+      if (delta === 0) return;
+      // A focused video would otherwise seek as well.
+      event.preventDefault();
+      step(delta);
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, [step]);
+
   useEffect(() => {
     if (!current) onClose();
   }, [current, onClose]);
@@ -47,13 +61,8 @@ export default function Lightbox({ images, startIndex, onClose }: LightboxProps)
 
   return (
     <ModalDialog open onClose={onClose} label="Viewer" className="lightbox">
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: arrow keys and swipes are shortcuts; the buttons below are the accessible controls. */}
       <div
         className="lightbox-stage"
-        onKeyDown={(event) => {
-          if (event.key === "ArrowLeft") step(-1);
-          if (event.key === "ArrowRight") step(1);
-        }}
         onPointerDown={(event) => {
           swipeStart.current = event.clientX;
         }}
