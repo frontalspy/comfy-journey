@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { comfyApi } from "../../../../api/comfyApi";
 import { Icon } from "../../../../components/Icon";
 import { useToast } from "../../../../components/Toasts";
+import { SortableThumbs } from "../SortableThumbs";
 
 interface ImagesParamProps {
   param: Extract<PublicParam, { type: "image" | "images" }>;
@@ -50,20 +51,13 @@ export function ImagesParam({ param, value, maxCount, single, onChange }: Images
       <span className="field-label" id={`${id}-label`}>
         {param.label}
       </span>
-      <ul className="thumbs" aria-labelledby={`${id}-label`}>
-        {ids.map((imageId) => (
-          <li key={imageId} className="thumb">
-            <img src={comfyApi.thumbUrl(imageId)} alt="" width={72} height={72} />
-            <button
-              type="button"
-              aria-label="Remove image"
-              onClick={() => commit(ids.filter((x) => x !== imageId))}
-            >
-              <Icon name="close" size={14} />
-            </button>
-          </li>
-        ))}
-      </ul>
+      <SortableThumbs
+        aria-labelledby={`${id}-label`}
+        ids={ids}
+        onIdsChange={commit}
+        itemName="Image"
+        removeLabel={() => "Remove image"}
+      />
       {single || ids.length < maxCount ? (
         <label className="btn" style={{ alignSelf: "flex-start" }}>
           <Icon name="upload" size={18} />{" "}

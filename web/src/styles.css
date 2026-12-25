@@ -506,6 +506,13 @@ button.chip:disabled {
   }
 }
 
+/* Attached pictures share the prompt box's column, lined up with its text. */
+.prompt-bar-wrap > .thumbs {
+  max-width: 980px;
+  margin: 8px auto 0;
+  padding: 0 18px;
+}
+
 .prompt-hint {
   max-width: 980px;
   margin: 6px auto 0;
@@ -1011,7 +1018,24 @@ input[type="range"] {
   object-fit: cover;
 }
 
-.thumb button {
+.thumb-handle {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.thumb-handle:active {
+  cursor: grabbing;
+}
+
+.thumb-handle:focus-visible {
+  outline-offset: -2px;
+}
+
+.thumb .thumb-remove {
   position: absolute;
   top: 2px;
   right: 2px;

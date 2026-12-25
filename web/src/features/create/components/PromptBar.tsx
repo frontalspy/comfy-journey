@@ -2,8 +2,8 @@ import { type FormEvent, type KeyboardEvent, type ReactNode, useId } from "react
 import { Icon } from "../../../components/Icon";
 import type { MediaMode } from "../mediaMode";
 import { AttachButton } from "./AttachButton";
-import { AttachedPictures } from "./AttachedPictures";
 import { ModeToggle } from "./ModeToggle";
+import { SortableThumbs } from "./SortableThumbs";
 
 interface PromptBarProps {
   prompt: string;
@@ -119,7 +119,15 @@ export function PromptBar({
           <Icon name="create" size={18} /> Create
         </button>
       </form>
-      <AttachedPictures attachedIds={attachedIds} onAttachedIdsChange={onAttachedIdsChange} />
+      {attachedIds.length > 0 ? (
+        <SortableThumbs
+          aria-label="Attached pictures"
+          ids={attachedIds}
+          onIdsChange={onAttachedIdsChange}
+          itemName="Attachment"
+          removeLabel={(position) => `Remove attached picture ${position}`}
+        />
+      ) : null}
       <p className="prompt-hint muted" id={hintId}>
         {summary}
       </p>
