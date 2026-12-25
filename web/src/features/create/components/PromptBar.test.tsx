@@ -46,12 +46,13 @@ function renderBar(
 describe("Attach pictures", () => {
   it("is off, with the reason, while Quick draft is on", () => {
     renderBar(true, "a fox", "video", "Quick draft makes videos from text only");
-    const input = document.querySelector<HTMLInputElement>("input[type=file]");
-    expect(input?.disabled).toBe(true);
-    expect(screen.getByTitle("Quick draft makes videos from text only")).toBeTruthy();
+    const button = (): HTMLButtonElement =>
+      screen.getByRole("button", { name: "Attach reference pictures" });
+    expect(button().disabled).toBe(true);
+    expect(button().title).toBe("Quick draft makes videos from text only");
     cleanup();
     renderBar(true, "a fox", "video");
-    expect(document.querySelector<HTMLInputElement>("input[type=file]")?.disabled).toBe(false);
+    expect(button().disabled).toBe(false);
   });
 });
 

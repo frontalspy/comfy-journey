@@ -26,7 +26,9 @@ import {
 import { z } from "zod";
 import { jsonBody, request, requestJson } from "./client";
 
-type ImageFilters = Partial<Pick<ImageListQuery, "kind" | "workflowId" | "search" | "cursor">> & {
+type ImageFilters = Partial<
+  Pick<ImageListQuery, "kind" | "workflowId" | "search" | "source" | "cursor">
+> & {
   favourite?: boolean;
   /** False hides images marked NSFW. */
   nsfw?: boolean;

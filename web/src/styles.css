@@ -877,6 +877,90 @@ dialog::backdrop {
   }
 }
 
+.picker-sources {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.picker-grid li {
+  position: relative;
+}
+
+.picker-tile {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.picker-tile[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+.picker-tile:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.picker-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.picker-badge,
+.picker-delete {
+  position: absolute;
+  top: 6px;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #fff;
+}
+
+.picker-badge {
+  left: 6px;
+  background: var(--accent);
+}
+
+.picker-delete {
+  right: 6px;
+  background: rgb(0 0 0 / 0.65);
+  cursor: pointer;
+}
+
+.picker-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+}
+
 @keyframes sheet-up {
   from {
     transform: translateY(40px);

@@ -1,8 +1,9 @@
-import { type FormEvent, type KeyboardEvent, type ReactNode, useId } from "react";
+import { type FormEvent, type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { Icon } from "../../../components/Icon";
 import type { MediaMode } from "../mediaMode";
 import { AttachButton } from "./AttachButton";
 import { ModeToggle } from "./ModeToggle";
+import { PicturePicker } from "./PicturePicker";
 import { SortableThumbs } from "./SortableThumbs";
 
 interface PromptBarProps {
@@ -47,6 +48,7 @@ export function PromptBar({
   attachBlockedReason,
 }: PromptBarProps) {
   const hintId = useId();
+  const [pickerOpen, setPickerOpen] = useState(false);
   // With a mouse, Enter sends; on touch it types a newline and the Create button sends.
   const enterSends = window.matchMedia("(pointer: fine)").matches;
 
@@ -93,11 +95,7 @@ export function PromptBar({
             <Icon name="close" />
           </button>
         ) : null}
-        <AttachButton
-          attachedIds={attachedIds}
-          onAttachedIdsChange={onAttachedIdsChange}
-          blockedReason={attachBlockedReason}
-        />
+        <AttachButton onClick={() => setPickerOpen(true)} blockedReason={attachBlockedReason} />
         <button
           type="button"
           className="icon-btn"
@@ -119,6 +117,12 @@ export function PromptBar({
           <Icon name="create" size={18} /> Create
         </button>
       </form>
+      <PicturePicker
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        attachedIds={attachedIds}
+        onAttachedIdsChange={onAttachedIdsChange}
+      />
       {attachedIds.length > 0 ? (
         <SortableThumbs
           aria-label="Attached pictures"

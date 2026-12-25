@@ -3,7 +3,9 @@ import { type InfiniteData, useInfiniteQuery } from "@tanstack/react-query";
 import { comfyApi } from "../../../api/comfyApi";
 import { useNsfwVisible } from "../../settings/hooks/useSettings";
 
-export type ImageFilters = Partial<Pick<ImageListQuery, "kind" | "workflowId" | "search">> & {
+export type ImageFilters = Partial<
+  Pick<ImageListQuery, "kind" | "workflowId" | "search" | "source">
+> & {
   favourite?: boolean;
 };
 
