@@ -67,15 +67,30 @@ function checkTarget(
 
 /** After deleting the removable nodes, no node left may still read from one of them. */
 function checkRemoval(param: BooleanParam, template: ComfyWorkflow, issues: string[]): void {
-  const removed = new Set(param.removeWhenOff ?? []);
+  // Each list is checked on its own: only one of them applies to a given run.
+  for (const [field, nodeIds] of [
+    ["removeWhenOff", param.removeWhenOff],
+    ["removeWhenOn", param.removeWhenOn],
+  ] as const) {
+    checkRemovedNodes(param.id, field, new Set(nodeIds ?? []), template, issues);
+  }
+}
+
+function checkRemovedNodes(
+  paramId: string,
+  field: string,
+  removed: ReadonlySet<string>,
+  template: ComfyWorkflow,
+  issues: string[],
+): void {
   for (const nodeId of removed) {
-    if (!template[nodeId]) issues.push(`${param.id}: removeWhenOff node ${nodeId} does not exist`);
+    if (!template[nodeId]) issues.push(`${paramId}: ${field} node ${nodeId} does not exist`);
   }
   for (const [nodeId, node] of Object.entries(template)) {
     if (removed.has(nodeId)) continue;
     for (const value of Object.values(node.inputs)) {
       if (isLink(value) && removed.has(value[0])) {
-        issues.push(`${param.id}: remaining node ${nodeId} reads removed node ${value[0]}`);
+        issues.push(`${paramId}: remaining node ${nodeId} reads removed node ${value[0]}`);
       }
     }
   }
@@ -120,14 +135,18 @@ export function checkManifestTargets(
   const ids = new Set<string>();
   const removable = new Set<string>();
   for (const param of manifest.params) {
-    if (param.type === "boolean") for (const id of param.removeWhenOff ?? []) removable.add(id);
+    if (param.type === "boolean") {
+      for (const id of [...(param.removeWhenOff ?? []), ...(param.removeWhenOn ?? [])]) {
+        removable.add(id);
+      }
+    }
   }
   for (const param of manifest.params) {
     if (ids.has(param.id)) issues.push(`duplicate parameter id ${param.id}`);
     ids.add(param.id);
     if (param.type === "modifiers") checkModifiers(param, template, issues);
     else if (param.type === "boolean") {
-      if (!param.target && (param.removeWhenOff ?? []).length === 0) {
+      if (!param.target && !param.removeWhenOff?.length && !param.removeWhenOn?.length) {
         issues.push(`${param.id}: a boolean needs a target or removeWhenOff`);
       }
       if (param.target) checkTarget(param.id, param.target, template, issues);

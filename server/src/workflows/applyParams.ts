@@ -70,8 +70,9 @@ export function applyParams(
       value = Math.floor(random() * RANDOM_SEED_RANGE);
       resolved[param.id] = value;
     }
-    if (param.type === "boolean" && value === false) {
-      for (const nodeId of param.removeWhenOff ?? []) removals.add(nodeId);
+    if (param.type === "boolean") {
+      const dropped = value ? param.removeWhenOn : param.removeWhenOff;
+      for (const nodeId of dropped ?? []) removals.add(nodeId);
     }
     if (param.type === "image" && param.removeWhenEmpty && value === undefined && param.target) {
       removals.add(param.target.nodeId);

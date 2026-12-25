@@ -172,6 +172,8 @@ export const manifestParamSchema = z.discriminatedUnion("type", [
      * rejects the manifest if it does. A boolean needs a target, removeWhenOff, or both.
      */
     removeWhenOff: z.array(z.string().min(1)).optional(),
+    /** Node ids deleted when the value is true: the output that the switched-on branch replaces. */
+    removeWhenOn: z.array(z.string().min(1)).optional(),
   }),
   z.object({
     ...imageShape,

@@ -17,7 +17,7 @@ function toPublicParam(param: WorkflowManifest["params"][number]): PublicParam {
       return rest;
     }
     case "boolean": {
-      const { target: _target, removeWhenOff: _removed, ...rest } = param;
+      const { target: _target, removeWhenOff: _off, removeWhenOn: _on, ...rest } = param;
       return rest;
     }
     default: {

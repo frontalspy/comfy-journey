@@ -245,6 +245,17 @@ describe("removeWhenOff", () => {
     expect(on["31"]).toEqual(template["31"]);
   });
 
+  it("deletes the removeWhenOn nodes only when true", async () => {
+    const { manifest, template } = await fixture();
+    const replaced = patchParam(manifest, "upscaled", (p) => ({
+      ...p,
+      removeWhenOff: [],
+      removeWhenOn: ["31"],
+    }));
+    expect(applyParams(template, replaced, { upscaled: true }).workflow["31"]).toBeUndefined();
+    expect(applyParams(template, replaced, { upscaled: false }).workflow["31"]).toBeDefined();
+  });
+
   it("still sets the optional target when present", async () => {
     const { manifest, template } = await fixture();
     const withTarget = patchParam(manifest, "upscaled", (p) => ({
